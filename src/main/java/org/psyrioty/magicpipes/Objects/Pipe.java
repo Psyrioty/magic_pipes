@@ -21,8 +21,8 @@ import org.yaml.snakeyaml.external.biz.base64Coder.Base64Coder;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public class Pipe implements InventoryHolder{
@@ -45,10 +45,10 @@ public class Pipe implements InventoryHolder{
     private ItemStack pipeItemStackBlock = new ItemStack(Material.PLAYER_HEAD);
 
 
-    private List<PipeContainer> takePipeContainers = new ArrayList<>();
-    private List<PipeContainer> pipeContainers = new ArrayList<>();
-    private List<Pipe> pipes = new ArrayList<>();
-    private List<Pipe> parentPipes = new ArrayList<>();
+    private final Set<PipeContainer> takePipeContainers = ConcurrentHashMap.newKeySet();
+    private final Set<PipeContainer> pipeContainers = ConcurrentHashMap.newKeySet();
+    private final Set<Pipe> pipes = ConcurrentHashMap.newKeySet();
+    private Set<Pipe> parentPipes = ConcurrentHashMap.newKeySet();
     private boolean isActive = false;
 
     public Pipe(int x, int y, int z, World world, byte type, int dbId) throws Exception {
@@ -60,8 +60,8 @@ public class Pipe implements InventoryHolder{
         this.dbId = dbId;
 
         Chunk chunk = world.getChunkAt(new Location(world, x, y, z));
-        chunkX = chunk.getX();
-        chunkZ = chunk.getZ();
+        this.chunkX = chunk.getX();
+        this.chunkZ = chunk.getZ();
 
         materialList.add(Material.CHEST);
         materialList.add(Material.SHULKER_BOX);
@@ -90,6 +90,15 @@ public class Pipe implements InventoryHolder{
         materialList.add(Material.BLAST_FURNACE);
         materialList.add(Material.BREWING_STAND);
         materialList.add(Material.SMOKER);
+
+        materialList.add(Material.COPPER_CHEST);
+        materialList.add(Material.EXPOSED_COPPER_CHEST);
+        materialList.add(Material.WAXED_COPPER_CHEST);
+        materialList.add(Material.OXIDIZED_COPPER_CHEST);
+        materialList.add(Material.WAXED_OXIDIZED_COPPER_CHEST);
+        materialList.add(Material.WAXED_WEATHERED_COPPER_CHEST);
+        materialList.add(Material.WAXED_EXPOSED_COPPER_CHEST);
+        materialList.add(Material.WEATHERED_COPPER_CHEST);
 
         if(type == 1) {
             this.inventory = Bukkit.createInventory(this, 54, "WHITE LIST");
@@ -144,6 +153,9 @@ public class Pipe implements InventoryHolder{
                     throw new RuntimeException(e);
                 }
                 if (itemStack != null) {
+                    if(inventory == null){
+                        break;
+                    }
                     inventory.setItem(slot, itemStack);
                     //inventory.addItem(itemStack);
                 }
@@ -299,42 +311,42 @@ public class Pipe implements InventoryHolder{
     private boolean checkPipeContainer(Pipe pipe, PipeContainer pipeContainer){
         if(
                 (
-                        pipe.getWorld() == pipeContainer.getWorld()
+                        pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                 && pipe.getX() == pipeContainer.getX() + 1
                                 && pipe.getY() == pipeContainer.getY()
                                 && pipe.getZ() == pipeContainer.getZ()
                 )
                         ||
                         (
-                                pipe.getWorld() == pipeContainer.getWorld()
+                                pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                         && pipe.getX() == pipeContainer.getX()
                                         && pipe.getY() == pipeContainer.getY() + 1
                                         && pipe.getZ() == pipeContainer.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == pipeContainer.getWorld()
+                                pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                         && pipe.getX() == pipeContainer.getX()
                                         && pipe.getY() == pipeContainer.getY()
                                         && pipe.getZ() == pipeContainer.getZ() + 1
                         )
                         ||
                         (
-                                pipe.getWorld() == pipeContainer.getWorld()
+                                pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                         && pipe.getX() == pipeContainer.getX() - 1
                                         && pipe.getY() == pipeContainer.getY()
                                         && pipe.getZ() == pipeContainer.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == pipeContainer.getWorld()
+                                pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                         && pipe.getX() == pipeContainer.getX()
                                         && pipe.getY() == pipeContainer.getY() - 1
                                         && pipe.getZ() == pipeContainer.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == pipeContainer.getWorld()
+                                pipe.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
                                         && pipe.getX() == pipeContainer.getX()
                                         && pipe.getY() == pipeContainer.getY()
                                         && pipe.getZ() == pipeContainer.getZ() - 1
@@ -348,42 +360,42 @@ public class Pipe implements InventoryHolder{
     private boolean checkPipe(Pipe pipe, Pipe activePipe){
         if(
                 (
-                        pipe.getWorld() == activePipe.getWorld()
+                        pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                 && pipe.getX() == activePipe.getX() + 1
                                 && pipe.getY() == activePipe.getY()
                                 && pipe.getZ() == activePipe.getZ()
                 )
                         ||
                         (
-                                pipe.getWorld() == activePipe.getWorld()
+                                pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                         && pipe.getX() == activePipe.getX()
                                         && pipe.getY() == activePipe.getY() + 1
                                         && pipe.getZ() == activePipe.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == activePipe.getWorld()
+                                pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                         && pipe.getX() == activePipe.getX()
                                         && pipe.getY() == activePipe.getY()
                                         && pipe.getZ() == activePipe.getZ() + 1
                         )
                         ||
                         (
-                                pipe.getWorld() == activePipe.getWorld()
+                                pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                         && pipe.getX() == activePipe.getX() - 1
                                         && pipe.getY() == activePipe.getY()
                                         && pipe.getZ() == activePipe.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == activePipe.getWorld()
+                                pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                         && pipe.getX() == activePipe.getX()
                                         && pipe.getY() == activePipe.getY() - 1
                                         && pipe.getZ() == activePipe.getZ()
                         )
                         ||
                         (
-                                pipe.getWorld() == activePipe.getWorld()
+                                pipe.getWorld().getUID().equals(activePipe.getWorld().getUID())
                                         && pipe.getX() == activePipe.getX()
                                         && pipe.getY() == activePipe.getY()
                                         && pipe.getZ() == activePipe.getZ() - 1
@@ -399,183 +411,196 @@ public class Pipe implements InventoryHolder{
         int y = block.getY();
         int z = block.getZ();
         World world = block.getWorld();
-        List<PipeContainer> pipeContainersCheck = new ArrayList<>();
         Block block1 = world.getBlockAt(x + 1, y, z);
-        if(materialList.contains(block1.getType())) {
+        if (materialList.contains(block1.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block1.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block1,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block1);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block1,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
 
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
 
         Block block2 = world.getBlockAt(x - 1, y, z);
-        if(materialList.contains(block2.getType())) {
+        if (materialList.contains(block2.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block2.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block2,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block2);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block2,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
 
         Block block3 = world.getBlockAt(x, y + 1, z);
-        if(materialList.contains(block3.getType())) {
+        if (materialList.contains(block3.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block3.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block3,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block3);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block3,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
 
 
         Block block4 = world.getBlockAt(x, y - 1, z);
-        if(materialList.contains(block4.getType())) {
+        if (materialList.contains(block4.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block4.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block4,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block4);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block4,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
 
 
         Block block5 = world.getBlockAt(x, y, z + 1);
-        if(materialList.contains(block5.getType())) {
+        if (materialList.contains(block5.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block5.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block5,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block5);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block5,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
 
         Block block6 = world.getBlockAt(x, y, z - 1);
-        if(materialList.contains(block6.getType())) {
+        if (materialList.contains(block6.getType())) {
             Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
                 if (
                         block6.getState() instanceof Container container
                 ) {
-                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block6,
-                                container
-                        );
+                        PipeContainer pipeContainer = checkAddedPipeContainer(block6);
+                        if(pipeContainer == null) {
+                            pipeContainer = new PipeContainer(
+                                    block6,
+                                    container
+                            );
+                        }
                         pipeContainer.getPipeParents().add(this);
                         if (magicpipes.getPlugin().isStartPipes()) {
                             pipeContainer.setIsActive(true);
-                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
                         } else {
                             pipeContainer.setIsActive(false);
                         }
-                        if(type == 1) {
+                        if (type == 1) {
                             takePipeContainers.add(pipeContainer);
-                        }else if(type == 2){
+                        } else if (type == 2) {
                             pipeContainers.add(pipeContainer);
                         }
                         addPipeContainerInList(pipeContainer);
-                    });
                 }
             });
         }
+    }
+
+    private PipeContainer checkAddedPipeContainer(Block block){
+        for(PipeContainer pipeContainer: new ArrayList<>(magicpipes.getPlugin().getPipeContainers())) {
+            if (
+                    block.getWorld().getUID().equals(pipeContainer.getWorld().getUID())
+                    && pipeContainer.getX() == block.getX()
+                    && pipeContainer.getY() == block.getY()
+                    && pipeContainer.getZ() == block.getZ()
+            ) {
+                return pipeContainer;
+            }
+        }
+        return null;
     }
 
     private void addPipeContainerInList(PipeContainer pipeContainer){
@@ -585,7 +610,7 @@ public class Pipe implements InventoryHolder{
         }
     }
 
-    public List<PipeContainer> getTakePipeContainers() {
+    public Set<PipeContainer> getTakePipeContainers() {
         return takePipeContainers;
     }
 
@@ -613,7 +638,7 @@ public class Pipe implements InventoryHolder{
             }
             for(Pipe pipe: pipes){
                 if(pipe.getIsActive()){
-                    List<Pipe> oldPipes = new ArrayList<>();
+                    Set<Pipe> oldPipes = new HashSet<>();
                     oldPipes.add(pipe);
                     checkContainers(pipe, oldPipes);
                 }
@@ -627,7 +652,7 @@ public class Pipe implements InventoryHolder{
         return Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
     }
 
-    private void checkContainers(Pipe pipe, List<Pipe> oldPipes){
+    private void checkContainers(Pipe pipe, Set<Pipe> oldPipes){
         checkTakeInventoriesAsync(result -> {
             oldPipes.add(pipe);
             //Bukkit.getLogger().info("2");
@@ -646,15 +671,13 @@ public class Pipe implements InventoryHolder{
     }
 
     private void checkTakeInventoriesAsync(Consumer<Boolean> callback){
-        Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
-            for(PipeContainer pipeContainer: takePipeContainers){
-                if(!pipeContainer.getContainer().getInventory().isEmpty()){
-                    callback.accept(false);
-                    return;
-                }
+        for(PipeContainer pipeContainer: takePipeContainers){
+            if(!pipeContainer.getContainer().getInventory().isEmpty()){
+                callback.accept(false);
+                return;
             }
-            callback.accept(true);
-        });
+        }
+        callback.accept(true);
     }
 
 
@@ -740,11 +763,15 @@ public class Pipe implements InventoryHolder{
             }else{
                 ItemStack itemWhiteList = inventory.getItem(takeInventoryCount);
                 boolean isSimilar = false;
+                boolean onlyBarriers = true;
                 for(ItemStack itemWhiteListAll: inventory.getContents()){
                     if(itemWhiteListAll != null){
-                        if(itemWhiteListAll.isSimilar(takeItem)){
-                            isSimilar = true;
-                            break;
+                        if(itemWhiteListAll.getType() != Material.BARRIER) {
+                            onlyBarriers = false;
+                            if (itemWhiteListAll.isSimilar(takeItem)) {
+                                isSimilar = true;
+                                break;
+                            }
                         }
                     }
                 }
@@ -759,7 +786,7 @@ public class Pipe implements InventoryHolder{
                                 takeItem
                                 );
                     }
-                }else if(isSimilar){
+                }else if(isSimilar || onlyBarriers){
                     //идём дальше
                     giveInventoriesCheck(
                             pipe,
@@ -843,7 +870,7 @@ public class Pipe implements InventoryHolder{
             int giveInventorySlot = 0;
             for(ItemStack whiteListItemStack: whiteList.getContents()){
                 if(
-                        takeItem.isSimilar(whiteListItemStack)
+                        takeItem.isSimilar(whiteListItemStack) || whiteListItemStack == null
                 ){
                     trueWhiteListSlots.add(giveInventorySlot);
                 }
@@ -896,7 +923,11 @@ public class Pipe implements InventoryHolder{
             int giveInventorySlot = 0;
             boolean isSimilar = false;
             for(ItemStack itemWhiteList: pipe.getInventory().getContents()){
-                if(itemWhiteList != null || itemWhiteList.getType() != Material.BARRIER){
+                if(itemWhiteList != null){
+                    if(itemWhiteList.getType() != Material.BARRIER){
+                        trueWhiteListSlots.add(giveInventorySlot);
+                    }
+                }else {
                     trueWhiteListSlots.add(giveInventorySlot);
                 }
                 if(takeItem.isSimilar(itemWhiteList)){
@@ -940,26 +971,32 @@ public class Pipe implements InventoryHolder{
             if(trueWhiteListSlots.getFirst() == -1){
                 int slot = 0;
                 for(ItemStack giveItem: giveInventory.getContents()){
-                    if(giveItem == null){
-                        ItemStack newItemCopy = takeItem.clone();
-                        takeItem.setAmount(0);
-                        giveInventory.setItem(slot, newItemCopy);
-                        return;
-                    }else if(takeItem.isSimilar(giveItem) && giveItem.getAmount() < giveItem.getMaxStackSize()){
-                        int maxAddAmount = giveItem.getMaxStackSize() - giveItem.getAmount();
-                        int takeAmount = takeItem.getAmount();
-                        if(maxAddAmount <= takeAmount) {
-                            int newTakeAmount = takeAmount - maxAddAmount;
-                            takeItem.setAmount(newTakeAmount);
-                            giveItem.setAmount(giveItem.getMaxStackSize());
-                            if (newTakeAmount <= 0) {
+                    if(
+                            givePipeContainer.material != Material.FURNACE
+                            && givePipeContainer.material != Material.BLAST_FURNACE
+                            && slot != 2
+                    ) {
+                        if (giveItem == null) {
+                            ItemStack newItemCopy = takeItem.clone();
+                            takeItem.setAmount(0);
+                            giveInventory.setItem(slot, newItemCopy);
+                            return;
+                        } else if (takeItem.isSimilar(giveItem) && giveItem.getAmount() < giveItem.getMaxStackSize()) {
+                            int maxAddAmount = giveItem.getMaxStackSize() - giveItem.getAmount();
+                            int takeAmount = takeItem.getAmount();
+                            if (maxAddAmount <= takeAmount) {
+                                int newTakeAmount = takeAmount - maxAddAmount;
+                                takeItem.setAmount(newTakeAmount);
+                                giveItem.setAmount(giveItem.getMaxStackSize());
+                                if (newTakeAmount <= 0) {
+                                    return;
+                                }
+                            } else {
+                                takeItem.setAmount(0);
+                                int giveAmount = giveItem.getAmount();
+                                giveItem.setAmount(giveAmount + takeAmount);
                                 return;
                             }
-                        }else{
-                            takeItem.setAmount(0);
-                            int giveAmount = giveItem.getAmount();
-                            giveItem.setAmount(giveAmount + takeAmount);
-                            return;
                         }
                     }
                     slot ++;
@@ -1079,15 +1116,15 @@ public class Pipe implements InventoryHolder{
         this.chunkZ = chunkZ;
     }
 
-    public List<Pipe> getParentPipes() {
+    public Set<Pipe> getParentPipes() {
         return parentPipes;
     }
 
-    public void setParentPipes(List<Pipe> parentPipes) {
+    public void setParentPipes(Set<Pipe> parentPipes) {
         this.parentPipes = parentPipes;
     }
 
-    public List<Pipe> getPipes() {
+    public Set<Pipe> getPipes() {
         return pipes;
     }
 
@@ -1100,19 +1137,28 @@ public class Pipe implements InventoryHolder{
     }
 
 
-    public List<PipeContainer> getPipeContainers() {
+    public Set<PipeContainer> getPipeContainers() {
         return pipeContainers;
     }
 
     public void remove(){
-        Requests.removePipe(this);
+        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {Requests.removePipe(this);});
+
         magicpipes.getPlugin().getPipes().remove(this);
         magicpipes.getPlugin().getActivePipe().remove(this);
-        for(PipeContainer pipeContainer: pipeContainers){
+        for(PipeContainer pipeContainer: new ArrayList<>(pipeContainers)){
             pipeContainer.getPipeParents().remove(this);
             if(pipeContainer.getPipeParents().isEmpty()){
                 pipeContainer.remove();
             }
+        }
+        for(Pipe pipe: pipes){
+            pipe.getParentPipes().remove(this);
+            pipe.getPipes().remove(this);
+        }
+        for(Pipe pipe: parentPipes){
+            pipe.getPipes().remove(this);
+            pipe.getParentPipes().remove(this);
         }
 
         isRemove = true;
@@ -1169,5 +1215,27 @@ public class Pipe implements InventoryHolder{
     @Override
     public Inventory getInventory() {
         return inventory;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Pipe pipe = (Pipe) o;
+        return x == pipe.x &&
+                y == pipe.y &&
+                z == pipe.z &&
+                type == pipe.type &&
+                world.getUID().equals(pipe.world.getUID()); // Сравниваем UUID мира
+    }
+
+    @Override
+    public int hashCode() {
+        int result = Integer.hashCode(x);
+        result = 31 * result + Integer.hashCode(y);
+        result = 31 * result + Integer.hashCode(z);
+        result = 31 * result + world.getUID().hashCode();
+        result = 31 * result + Byte.hashCode(type);
+        return result;
     }
 }

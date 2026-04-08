@@ -10,6 +10,9 @@ import org.psyrioty.magicpipes.magicpipes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class PipeContainer {
     World world;
@@ -18,7 +21,7 @@ public class PipeContainer {
     Container container;
     Material material;
     boolean isActive = false;
-    List<Pipe> pipeParents = new ArrayList<>();
+    Set<Pipe> pipeParents = ConcurrentHashMap.newKeySet();
 
     public PipeContainer(Block block, Container container){
         world = block.getWorld();
@@ -61,7 +64,7 @@ public class PipeContainer {
         return z;
     }
 
-    public List<Pipe> getPipeParents() {
+    public Set<Pipe> getPipeParents() {
         return pipeParents;
     }
 
@@ -87,5 +90,21 @@ public class PipeContainer {
 
     public void setIsActive(boolean isActive){
         this.isActive = isActive;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        PipeContainer that = (PipeContainer) o;
+        return x == that.x &&
+                y == that.y &&
+                z == that.z &&
+                world.getUID().equals(that.world.getUID());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(x, y, z, world.getUID());
     }
 }

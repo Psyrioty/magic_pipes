@@ -24,9 +24,7 @@ import org.psyrioty.magicpipes.Objects.Pipe;
 import org.psyrioty.magicpipes.Objects.PipeContainer;
 import org.psyrioty.magicpipes.magicpipes;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
 
 public class ContainerEvents implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -35,24 +33,25 @@ public class ContainerEvents implements Listener {
         int x = event.getBlock().getX();
         int y = event.getBlock().getY();
         int z = event.getBlock().getZ();
-        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-            for(PipeContainer pipeContainer: magicpipes.getPlugin().getActivePipeContainers()){
-                if(
-                        pipeContainer.getX() == x
-                        && pipeContainer.getY() == y
-                        && pipeContainer.getZ() == z
-                        && pipeContainer.getWorld() == world
-                ){
-                    magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
-                    magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
-                    for(Pipe pipe: pipeContainer.getPipeParents()){
-                        pipe.getTakePipeContainers().remove(pipeContainer);
-                        pipe.getPipeContainers().remove(pipeContainer);
-                    }
-                    return;
+
+        for(PipeContainer pipeContainer: new ArrayList<>(magicpipes.getPlugin().getActivePipeContainers())){
+            if(
+                    world.getUID().equals(pipeContainer.getWorld().getUID())
+                    && x == pipeContainer.getX()
+                    && y == pipeContainer.getY()
+                    && z == pipeContainer.getZ()
+            ){
+                for(Pipe pipe: new ArrayList<>(pipeContainer.getPipeParents())){
+                    //Bukkit.getLogger().info("Контейнеры положить: " + pipe.getPipeContainers());
+                    pipe.getPipeContainers().remove(pipeContainer);
+                    //Bukkit.getLogger().info("Контейнеры взять: " + pipe.getTakePipeContainers());
+                    pipe.getTakePipeContainers().remove(pipeContainer);
                 }
+                magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
+                magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
+                return;
             }
-        });
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -67,7 +66,7 @@ public class ContainerEvents implements Listener {
             blockZ.add(blockEvent.getZ());
             blockWorld.add(blockEvent.getWorld());
         }
-        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
+        //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
             for(int i = 0; i < blockX.size(); i++){
                 for(PipeContainer pipeContainer: new ArrayList<>(magicpipes.getPlugin().getActivePipeContainers())){
                     if(
@@ -81,7 +80,7 @@ public class ContainerEvents implements Listener {
                     }
                 }
             }
-        });
+        //});
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -96,7 +95,7 @@ public class ContainerEvents implements Listener {
             blockZ.add(blockEvent.getZ());
             blockWorld.add(blockEvent.getWorld());
         }
-        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
+        //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
             for(int i = 0; i < blockX.size(); i++){
                 for(PipeContainer pipeContainer: new ArrayList<>(magicpipes.getPlugin().getActivePipeContainers())){
                     if(
@@ -110,7 +109,7 @@ public class ContainerEvents implements Listener {
                     }
                 }
             }
-        });
+        //});
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -121,19 +120,10 @@ public class ContainerEvents implements Listener {
         int z = block.getZ();
         World world = block.getWorld();
         BlockState blockState = block.getState();
-        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
+        //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () ->{
             if(blockState instanceof Container container){
-                for(PipeContainer pipeContainer: magicpipes.getPlugin().getActivePipeContainers()){
-                    if(
-                            pipeContainer.getX() == x
-                            && pipeContainer.getY() == y
-                            && pipeContainer.getZ() == z
-                            && pipeContainer.getWorld() == world
-                    ){
-                        return;
-                    }
-                }
-                for(Pipe pipe: magicpipes.getPlugin().getActivePipe()) {
+                List<Pipe> addedPipeToParent = new ArrayList<>();
+                for(Pipe pipe: new ArrayList<>(magicpipes.getPlugin().getActivePipe())) {
                     if(
                             checkPipe(
                                     x,
@@ -143,74 +133,60 @@ public class ContainerEvents implements Listener {
                                     pipe
                             )
                     ) {
-                        PipeContainer pipeContainer = new PipeContainer(
-                                block,
-                                container
-                        );
 
-                        magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
-                        magicpipes.getPlugin().getPipeContainers().add(pipeContainer);
-                        pipeContainer.setIsActive(true);
+
                         if(pipe.getType() == 2) {
+                            ////Bukkit.getLogger().info("Обнаружен отдаватель");
+                            //pipe.getPipeContainers().add(pipeContainer);
+                            //pipeContainer.getPipeParents().add(pipe);
+                            ////Bukkit.getLogger().info(pipe.getPipeContainers() + "");
+                            ////Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
+                            addedPipeToParent.add(pipe);
+                        }else if(pipe.getType() == 1){
+                            ////Bukkit.getLogger().info("Обнаружен забиратель");
+                            //pipe.getTakePipeContainers().add(pipeContainer);
+                            //pipeContainer.getPipeParents().add(pipe);
+                            ////Bukkit.getLogger().info(pipe.getPipeContainers() + "");
+                            ////Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
+                            addedPipeToParent.add(pipe);
+                        }
+                    }
+                }
+                if(!addedPipeToParent.isEmpty()){
+                    PipeContainer pipeContainer = new PipeContainer(
+                            block,
+                            container
+                    );
+                    magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
+                    magicpipes.getPlugin().getPipeContainers().add(pipeContainer);
+                    pipeContainer.setIsActive(true);
+                    for(Pipe pipe: addedPipeToParent){
+                        if(pipe.getType() == 2) {
+                            //Bukkit.getLogger().info("Обнаружен отдаватель");
                             pipe.getPipeContainers().add(pipeContainer);
                             pipeContainer.getPipeParents().add(pipe);
+                            //Bukkit.getLogger().info(pipe.getPipeContainers() + "");
+                            //Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
                         }else if(pipe.getType() == 1){
+                            //Bukkit.getLogger().info("Обнаружен забиратель");
                             pipe.getTakePipeContainers().add(pipeContainer);
                             pipeContainer.getPipeParents().add(pipe);
+                            //Bukkit.getLogger().info(pipe.getPipeContainers() + "");
+                            //Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
                         }
                     }
                 }
             }
-        });
+        //});
     }
 
     private boolean checkPipe(int x, int y, int z, World world, Pipe pipe){
-        if(
-                (
-                        x == pipe.getX() + 1
-                        && y == pipe.getY()
-                        && z == pipe.getZ()
-                        && world == pipe.getWorld()
-                )
-                ||
-                (
-                        x == pipe.getX() - 1
-                        && y == pipe.getY()
-                        && z == pipe.getZ()
-                        && world == pipe.getWorld()
-                )
-                ||
-                (
-                        x == pipe.getX()
-                        && y == pipe.getY() + 1
-                        && z == pipe.getZ()
-                        && world == pipe.getWorld()
-                )
-                ||
-                (
-                        x == pipe.getX()
-                        && y == pipe.getY() - 1
-                        && z == pipe.getZ()
-                        && world == pipe.getWorld()
-                )
-                ||
-                (
-                        x == pipe.getX()
-                        && y == pipe.getY()
-                        && z == pipe.getZ() + 1
-                        && world == pipe.getWorld()
-                )
-                ||
-                (
-                        x == pipe.getX()
-                        && y == pipe.getY()
-                        && z == pipe.getZ() - 1
-                        && world == pipe.getWorld()
-                )
-        ){
-            return true;
-        }
-        return false;
+        return (x == pipe.getX() + 1 && y == pipe.getY() && z == pipe.getZ() && world.getUID().equals(pipe.getWorld().getUID()))
+                || (x == pipe.getX() - 1 && y == pipe.getY() && z == pipe.getZ() && world.getUID().equals(pipe.getWorld().getUID()))
+                || (x == pipe.getX() && y == pipe.getY() + 1 && z == pipe.getZ() && world.getUID().equals(pipe.getWorld().getUID()))
+                || (x == pipe.getX() && y == pipe.getY() - 1 && z == pipe.getZ() && world.getUID().equals(pipe.getWorld().getUID()))
+                || (x == pipe.getX() && y == pipe.getY() && z == pipe.getZ() + 1 && world.getUID().equals(pipe.getWorld().getUID()))
+                || (x == pipe.getX() && y == pipe.getY() && z == pipe.getZ() - 1 && world.getUID().equals(pipe.getWorld().getUID()));
     }
 
 
@@ -222,21 +198,23 @@ public class ContainerEvents implements Listener {
             int chunkZ = chunk.getZ();
             World world = chunk.getWorld();
             //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                for (PipeContainer pipeContainer : new ArrayList<>(magicpipes.getPlugin().getActivePipeContainers())) {
-                    if (pipeContainer != null) {
-                        if (
-                                pipeContainer.getChunkX() == chunkX
-                                && pipeContainer.getChunkZ() == chunkZ
-                                && pipeContainer.getWorld() == world
-                        ) {
-                            magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
-                            pipeContainer.setIsActive(false);
-                        }
-                    } else {
-                        magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
-                        magicpipes.getPlugin().getPipes().remove(pipeContainer);
+            Set<PipeContainer> activePipeContainers = magicpipes.getPlugin().getActivePipeContainers();
+            for (PipeContainer pipeContainer : new ArrayList<>(activePipeContainers)) {
+                if (pipeContainer != null) {
+                    if (
+                            pipeContainer.getChunkX() == chunkX
+                            && pipeContainer.getChunkZ() == chunkZ
+                            && pipeContainer.getWorld().equals(world)
+                    ) {
+                        activePipeContainers.remove(pipeContainer);
+                        pipeContainer.setIsActive(false);
+                        pipeContainer.setContainer(null);
                     }
+                } else {
+                    activePipeContainers.remove(pipeContainer);
+                    magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
                 }
+            }
             //});
         }
     }
@@ -250,48 +228,48 @@ public class ContainerEvents implements Listener {
             World world = chunk.getWorld();
 
             //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                List<PipeContainer> activePipeContainers = magicpipes.getPlugin().getActivePipeContainers();
-                for (PipeContainer pipeContainer : magicpipes.getPlugin().getPipeContainers()) {
-                    if (pipeContainer != null) {
-                        if (
+            Set<PipeContainer> activePipeContainers = magicpipes.getPlugin().getActivePipeContainers();
+            for (PipeContainer pipeContainer : magicpipes.getPlugin().getPipeContainers()) {
+                if (pipeContainer != null) {
+                    if (
                             pipeContainer.getChunkX() == chunkX
                             && pipeContainer.getChunkZ() == chunkZ
-                            && pipeContainer.getWorld() == world
-                        ) {
-                            //Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
-                                Block block = pipeContainer.getWorld().getBlockAt(
-                                        pipeContainer.getX(),
-                                        pipeContainer.getY(),
-                                        pipeContainer.getZ()
-                                );
-                                if(block.getState() instanceof Container container){
-                                    //Bukkit.getLogger().info("Контейнер");
-                                    //Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
-                                    //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                                        pipeContainer.setContainer(container);
-                                        if(!activePipeContainers.contains(pipeContainer)) {
-                                            magicpipes.getPlugin().getActivePipeContainers().add(pipeContainer);
-                                        }
-                                        pipeContainer.setIsActive(true);
-                                    //});
-                                }else{
-                                    //Bukkit.getLogger().info("Не контейнер");
-                                    //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                                        for(Pipe pipe: pipeContainer.getPipeParents()){
-                                            pipe.getPipeContainers().remove(pipeContainer);
-                                            pipe.getTakePipeContainers().remove(pipeContainer);
-                                        }
-                                        magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
-                                        magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
-                                    //});
-                                }
+                            && pipeContainer.getWorld().equals(world)
+                    ) {
+                        //Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
+                        Block block = pipeContainer.getWorld().getBlockAt(
+                                pipeContainer.getX(),
+                                pipeContainer.getY(),
+                                pipeContainer.getZ()
+                        );
+                        if (block.getState() instanceof Container container) {
+                            ////Bukkit.getLogger().info("Контейнер");
+                            ////Bukkit.getLogger().info(pipeContainer.getPipeParents() + "");
+                            //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                            pipeContainer.setContainer(container);
+                            if (!activePipeContainers.contains(pipeContainer)) {
+                                activePipeContainers.add(pipeContainer);
+                            }
+                            pipeContainer.setIsActive(true);
+                            //});
+                        } else {
+                            ////Bukkit.getLogger().info("Не контейнер");
+                            //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                            for (Pipe pipe : pipeContainer.getPipeParents()) {
+                                pipe.getPipeContainers().remove(pipeContainer);
+                                pipe.getTakePipeContainers().remove(pipeContainer);
+                            }
+                            activePipeContainers.remove(pipeContainer);
+                            magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
                             //});
                         }
-                    } else {
-                        magicpipes.getPlugin().getActivePipeContainers().remove(pipeContainer);
-                        magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
+                        //});
                     }
+                } else {
+                    activePipeContainers.remove(pipeContainer);
+                    magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
                 }
+            }
             //});
         }
     }

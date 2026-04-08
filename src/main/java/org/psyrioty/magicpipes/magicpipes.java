@@ -27,10 +27,10 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class magicpipes extends JavaPlugin {
     static magicpipes plugin;
-    List<Pipe> pipes = new ArrayList<>();
     PluginManager pm;
     PipeController pipeController;
 
@@ -40,9 +40,12 @@ public final class magicpipes extends JavaPlugin {
     File dataFile;
     public FileConfiguration dataConfig;
 
-    List<Pipe> activePipe = new ArrayList<>();
-    List<PipeContainer> pipeContainers = new ArrayList<>();
-    List<PipeContainer> activePipeContainers = new ArrayList<>();
+    Set<Location> pipesBroken = ConcurrentHashMap.newKeySet();
+
+    Set<Pipe> pipes = ConcurrentHashMap.newKeySet();
+    Set<Pipe> activePipe = ConcurrentHashMap.newKeySet();
+    Set<PipeContainer> pipeContainers = ConcurrentHashMap.newKeySet();
+    Set<PipeContainer> activePipeContainers = ConcurrentHashMap.newKeySet();
 
     boolean startPipes = false;
 
@@ -71,7 +74,7 @@ public final class magicpipes extends JavaPlugin {
 
         Bukkit.getScheduler().runTaskAsynchronously(this, this::setAllPipes);
         try {
-            //createCustomRecipe();
+            createCustomRecipe();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -132,6 +135,10 @@ public final class magicpipes extends JavaPlugin {
 
     public boolean isStartPipes() {
         return startPipes;
+    }
+
+    public Set<Location> getPipesBroken() {
+        return pipesBroken;
     }
 
     @Override
@@ -196,7 +203,7 @@ public final class magicpipes extends JavaPlugin {
         Bukkit.addRecipe(recipe);
     }
 
-    public List<Pipe> getActivePipe() {
+    public Set<Pipe> getActivePipe() {
         return activePipe;
     }
 
@@ -233,7 +240,7 @@ public final class magicpipes extends JavaPlugin {
         return plugin;
     }
 
-    public List<Pipe> getPipes() {
+    public Set<Pipe> getPipes() {
         return pipes;
     }
 
@@ -241,11 +248,11 @@ public final class magicpipes extends JavaPlugin {
         return pm;
     }
 
-    public List<PipeContainer> getActivePipeContainers() {
+    public Set<PipeContainer> getActivePipeContainers() {
         return activePipeContainers;
     }
 
-    public List<PipeContainer> getPipeContainers() {
+    public Set<PipeContainer> getPipeContainers() {
         return pipeContainers;
     }
 

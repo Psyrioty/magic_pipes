@@ -6,10 +6,11 @@ import org.psyrioty.magicpipes.Objects.Pipe;
 import org.psyrioty.magicpipes.magicpipes;
 
 import java.util.List;
+import java.util.Set;
 
 public class PipeController {
     private BukkitTask updateTask;
-    private List<Pipe> activePipes;
+    private Set<Pipe> activePipes;
 
     public PipeController(){
         activePipes = magicpipes.getPlugin().getActivePipe();
@@ -17,7 +18,7 @@ public class PipeController {
     }
 
     private void update(){
-        Bukkit.getScheduler().runTaskTimerAsynchronously(magicpipes.getPlugin(), () -> {
+        updateTask = Bukkit.getScheduler().runTaskTimerAsynchronously(magicpipes.getPlugin(), () -> {
             if(!magicpipes.getPlugin().isStartPipes()){
                 return;
             }

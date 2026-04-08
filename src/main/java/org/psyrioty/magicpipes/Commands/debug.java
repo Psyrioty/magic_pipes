@@ -38,6 +38,19 @@ public class debug implements CommandExecutor {
                     }
                 }
             }
+            for(PipeContainer pipeContainer: magicpipes.getPlugin().getPipeContainers()){
+                if(
+                        pipeContainer.getWorld().getName().equals(strings[0])
+                                && (pipeContainer.getX() + "").equals(strings[1])
+                                && (pipeContainer.getY() + "").equals(strings[2])
+                                && (pipeContainer.getZ() + "").equals(strings[3])
+                ){
+                    commandSender.sendMessage("Родители трубы:");
+                    for(Pipe includePipe: pipeContainer.getPipeParents()){
+                        commandSender.sendMessage(" X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                    }
+                }
+            }
         });
         return true;
     }

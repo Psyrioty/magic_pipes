@@ -1,9 +1,6 @@
 package org.psyrioty.magicpipes.Listeners;
 
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Item;
@@ -30,55 +27,60 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 public class PipeOtherEvents implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void PipeBlockBreak(BlockBreakEvent event){
 
-        Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-            Block block = event.getBlock();
-            Pipe pipe = magicpipes.getPlugin().findPipeForXYZWorld(block.getX(), block.getY(), block.getZ(), block.getWorld());
-            if(pipe != null){
-                pipe.remove();
-            }
-        });
+        //Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+
+        //});
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPhysics(BlockPhysicsEvent event) {
-        Block block = event.getSourceBlock();
-        Pipe pipe = magicpipes.getPlugin().findPipeForXYZWorld(block.getX(), block.getY(), block.getZ(), block.getWorld());
-        if(pipe == null){
-            pipe = magicpipes.getPlugin().findPipeForXYZWorld(event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ(), event.getBlock().getWorld());
-        }
-        if(pipe != null) {
-            if (
-                    event.getBlock().getType() == Material.WATER
-                            && event.getSourceBlock().getType() == Material.PLAYER_HEAD
-                            && pipe.getX() == block.getX()
-                            && pipe.getY() == block.getY()
-                            && pipe.getZ() == block.getZ()
-                            && pipe.getWorld() == block.getWorld()
-                            && !pipe.getIsRemove()
-            ) {
-                event.setCancelled(true);
-                block.setType(Material.AIR);
-                //block.getWorld().dropItemNaturally(block.getLocation(), pipeItemStackBlock);
-                Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), pipe::remove);
-            } else if (
-                    event.getSourceBlock().getType() == Material.WATER
-                            && event.getBlock().getType() == Material.PLAYER_HEAD
-                            && pipe.getX() == event.getBlock().getX()
-                            && pipe.getY() == event.getBlock().getY()
-                            && pipe.getZ() == event.getBlock().getZ()
-                            && pipe.getWorld() == event.getBlock().getWorld()
-                            && !pipe.getIsRemove()
-            ) {
-                event.setCancelled(true);
-                event.getBlock().setType(Material.AIR);
-                event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), pipe.getPipeItemStackBlock());
+        if (
+                (event.getBlock().getType() == Material.WATER
+                && event.getSourceBlock().getType() == Material.PLAYER_HEAD)
+                ||
+                (event.getSourceBlock().getType() == Material.WATER
+                && event.getBlock().getType() == Material.PLAYER_HEAD)
+        ) {
+            Block block = event.getSourceBlock();
+            Pipe pipe = magicpipes.getPlugin().findPipeForXYZWorld(block.getX(), block.getY(), block.getZ(), block.getWorld());
+            if (pipe == null) {
+                pipe = magicpipes.getPlugin().findPipeForXYZWorld(event.getBlock().getX(), event.getBlock().getY(), event.getBlock().getZ(), event.getBlock().getWorld());
+            }
+            if (pipe != null) {
+                if (
+                        event.getBlock().getType() == Material.WATER
+                                && event.getSourceBlock().getType() == Material.PLAYER_HEAD
+                                && pipe.getX() == block.getX()
+                                && pipe.getY() == block.getY()
+                                && pipe.getZ() == block.getZ()
+                                && pipe.getWorld() == block.getWorld()
+                                && !pipe.getIsRemove()
+                ) {
+                    event.setCancelled(true);
+                    block.setType(Material.AIR);
+                    //block.getWorld().dropItemNaturally(block.getLocation(), pipeItemStackBlock);
+                    Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), pipe::remove);
+                } else if (
+                        event.getSourceBlock().getType() == Material.WATER
+                                && event.getBlock().getType() == Material.PLAYER_HEAD
+                                && pipe.getX() == event.getBlock().getX()
+                                && pipe.getY() == event.getBlock().getY()
+                                && pipe.getZ() == event.getBlock().getZ()
+                                && pipe.getWorld() == event.getBlock().getWorld()
+                                && !pipe.getIsRemove()
+                ) {
+                    event.setCancelled(true);
+                    event.getBlock().setType(Material.AIR);
+                    event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), pipe.getPipeItemStackBlock());
 
-                Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), pipe::remove);
+                    Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), pipe::remove);
+                }
             }
         }
     }
@@ -91,7 +93,7 @@ public class PipeOtherEvents implements Listener {
             return;
         }
         if(
-                        !event.getItems().isEmpty()
+                !event.getItems().isEmpty()
                         && !pipe.getIsRemove()
         ){
                 /*ItemStack itemStack = event.getItems().getFirst().getItemStack();
@@ -123,6 +125,8 @@ public class PipeOtherEvents implements Listener {
             //event.getItems().set(0, item);
 
         }
+        magicpipes.getPlugin().getPipesBroken().add(block.getLocation());
+        pipe.remove();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -252,22 +256,23 @@ public class PipeOtherEvents implements Listener {
             int chunkX = chunk.getX();
             int chunkZ = chunk.getZ();
             World world = event.getWorld();
-            Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                for (Pipe pipe : new ArrayList<>(magicpipes.getPlugin().getActivePipe())) {
-                    if (pipe != null) {
-                        if (
-                                pipe.getChunkX() == chunkX
-                                        && pipe.getChunkZ() == chunkZ
-                                        && pipe.getWorld() == world
-                        ) {
-                            magicpipes.getPlugin().getActivePipe().remove(pipe);
-                            pipe.setIsActive(false);
-                        }
-                    } else {
+            //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+            Set<Pipe> activePipes = magicpipes.getPlugin().getActivePipe();
+            for (Pipe pipe : new ArrayList<>(magicpipes.getPlugin().getActivePipe())) {
+                if (pipe != null) {
+                    if (
+                            pipe.getChunkX() == chunkX
+                                    && pipe.getChunkZ() == chunkZ
+                                    && pipe.getWorld() == world
+                    ) {
                         magicpipes.getPlugin().getActivePipe().remove(pipe);
+                        pipe.setIsActive(false);
                     }
+                } else {
+                    magicpipes.getPlugin().getActivePipe().remove(pipe);
                 }
-            });
+            }
+            //});
         }
     }
 
@@ -278,21 +283,21 @@ public class PipeOtherEvents implements Listener {
             int chunkX = chunk.getX();
             int chunkZ = chunk.getZ();
             World world = event.getWorld();
-            Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-                List<Pipe> activePipes = magicpipes.getPlugin().getActivePipe();
-                for (Pipe pipe : magicpipes.getPlugin().getPipes()) {
-                    if (
-                            pipe.getChunkX() == chunkX
-                            && pipe.getChunkZ() == chunkZ
-                            && pipe.getWorld() == world
-                    ) {
-                        if(!activePipes.contains(pipe)) {
-                            magicpipes.getPlugin().getActivePipe().add(pipe);
-                        }
-                        pipe.setIsActive(true);
+            //Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+            Set<Pipe> activePipes = magicpipes.getPlugin().getActivePipe();
+            for (Pipe pipe : magicpipes.getPlugin().getPipes()) {
+                if (
+                        pipe.getChunkX() == chunkX
+                                && pipe.getChunkZ() == chunkZ
+                                && pipe.getWorld() == world
+                ) {
+                    if (!activePipes.contains(pipe)) {
+                        activePipes.add(pipe);
                     }
+                    pipe.setIsActive(true);
                 }
-            });
+            }
+            //});
         }
     }
 }
