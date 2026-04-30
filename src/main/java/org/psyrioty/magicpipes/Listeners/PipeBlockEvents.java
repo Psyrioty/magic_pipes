@@ -8,6 +8,7 @@ import com.sk89q.worldguard.protection.ApplicableRegionSet;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
 import com.sk89q.worldguard.protection.regions.RegionQuery;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -231,7 +232,12 @@ public class PipeBlockEvents implements Listener {
                                         for(Pipe parent: pipe.getParentPipes()){
                                             parent.childPipeSort();
                                         }
-                                        player.sendMessage("Приоритет: " + pipe.getWeight());
+                                        player.sendMessage("");
+
+                                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                                "<bold><#66CDAA>Приоритет: </#66CDAA></bold><#E0FFFF>" + pipe.getWeight() + "</#E0FFFF>"
+                                        ));
+                                        player.sendMessage("");
                                     }
                                 });
                             }
@@ -253,7 +259,11 @@ public class PipeBlockEvents implements Listener {
                                         for(Pipe parent: pipe.getParentPipes()){
                                             parent.childPipeSort();
                                         }
-                                        player.sendMessage("Приоритет: " + pipe.getWeight());
+                                        player.sendMessage("");
+                                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                                "<bold><#66CDAA>Приоритет: </#66CDAA></bold><#E0FFFF>" + pipe.getWeight() + "</#E0FFFF>"
+                                        ));
+                                        player.sendMessage("");
                                     }
                                 });
                             }

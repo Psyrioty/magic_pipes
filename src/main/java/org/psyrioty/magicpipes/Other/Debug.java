@@ -1,5 +1,6 @@
 package org.psyrioty.magicpipes.Other;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -26,24 +27,52 @@ public class Debug {
                         && pipe.getY() == block.getY()
                         && pipe.getZ() == block.getZ()
                 ){
-                    player.sendMessage("Активный: " + pipe.getIsActive());
-                    player.sendMessage("Вес: " + pipe.getWeight());
-                    player.sendMessage("Родительские:");
+                    player.sendMessage("");
+
+                    String activeText = "";
+                    if(pipe.getIsActive()){
+                        activeText = "<#9ACD32>Включён</#9ACD32>";
+                    }else {
+                        activeText = "<#8B0000>Выключен</#8B0000>";
+                    }
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<hover:show_text:'<#66CDAA>Если видите, что он <bold><#8B0000>Выключен</#8B0000></bold>, обратитесь к администрации\nЕсли сервер только запустился, то отгрузите и загрузите чанк заново</#66CDAA>'><bold><#66CDAA>Активный: </#66CDAA></bold>" + activeText + "</hover>"
+                    ));
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Приоритет: </#66CDAA></bold><#E0FFFF>" + pipe.getWeight() + "</#E0FFFF>"
+                    ));
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Родительские: </#66CDAA></bold>"
+                    ));
                     for(Pipe includePipe: pipe.getParentPipes()){
-                        player.sendMessage(includePipe.getDbId() + " X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                "<bold><#66CDAA>  X: </#66CDAA></bold><#E0FFFF>" + includePipe.getX() + "</#E0FFFF><bold><#66CDAA> Y: </#66CDAA></bold><#E0FFFF>" + includePipe.getY() + "</#E0FFFF><bold><#66CDAA> Z: </#66CDAA></bold><#E0FFFF>" + includePipe.getZ() + "</#E0FFFF>"
+                        ));
                     }
-                    player.sendMessage("Дочерние:");
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Дочерние: </#66CDAA></bold>"
+                    ));
                     for(Pipe includePipe: pipe.getPipes()){
-                        player.sendMessage(includePipe.getDbId() + " X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                "<bold><#66CDAA>  X: </#66CDAA></bold><#E0FFFF>" + includePipe.getX() + "</#E0FFFF><bold><#66CDAA> Y: </#66CDAA></bold><#E0FFFF>" + includePipe.getY() + "</#E0FFFF><bold><#66CDAA> Z: </#66CDAA></bold><#E0FFFF>" + includePipe.getZ() + "</#E0FFFF>"
+                        ));
                     }
-                    player.sendMessage("Контейнер взять:");
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Контейнер взять: </#66CDAA></bold>"
+                    ));
                     for(PipeContainer includePipe: pipe.getTakePipeContainers()){
-                        player.sendMessage(" X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                "<bold><#66CDAA>  X: </#66CDAA></bold><#E0FFFF>" + includePipe.getX() + "</#E0FFFF><bold><#66CDAA> Y: </#66CDAA></bold><#E0FFFF>" + includePipe.getY() + "</#E0FFFF><bold><#66CDAA> Z: </#66CDAA></bold><#E0FFFF>" + includePipe.getZ() + "</#E0FFFF>"
+                        ));
                     }
 
-                    player.sendMessage("Контейнер положить:");
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Контейнер положить: </#66CDAA></bold>"
+                    ));
                     for(PipeContainer includePipe: pipe.getPipeContainers()){
-                        player.sendMessage(" X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                "<bold><#66CDAA>  X: </#66CDAA></bold><#E0FFFF>" + includePipe.getX() + "</#E0FFFF><bold><#66CDAA> Y: </#66CDAA></bold><#E0FFFF>" + includePipe.getY() + "</#E0FFFF><bold><#66CDAA> Z: </#66CDAA></bold><#E0FFFF>" + includePipe.getZ() + "</#E0FFFF>"
+                        ));
                     }
                 }
             }
@@ -54,10 +83,16 @@ public class Debug {
                         && pipeContainer.getY() == block.getY()
                         && pipeContainer.getZ() == block.getZ()
                 ){
-                    player.sendMessage("Родители трубы:");
+                    player.sendMessage("");
+                    player.sendMessage(MiniMessage.miniMessage().deserialize(
+                            "<bold><#66CDAA>Родители трубы: </#66CDAA></bold>"
+                    ));
                     for(Pipe includePipe: pipeContainer.getPipeParents()){
-                        player.sendMessage(" X: " + includePipe.getX() + " Y: " + includePipe.getY() + " Z: " + includePipe.getZ());
+                        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                                "<bold><#66CDAA>  X: </#66CDAA></bold><#E0FFFF>" + includePipe.getX() + "</#E0FFFF><bold><#66CDAA> Y: </#66CDAA></bold><#E0FFFF>" + includePipe.getY() + "</#E0FFFF><bold><#66CDAA> Z: </#66CDAA></bold><#E0FFFF>" + includePipe.getZ() + "</#E0FFFF>"
+                        ));
                     }
+                    player.sendMessage("");
                 }
             }
         });
