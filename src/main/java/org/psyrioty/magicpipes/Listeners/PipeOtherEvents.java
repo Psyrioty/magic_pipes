@@ -30,13 +30,13 @@ import java.util.List;
 import java.util.Set;
 
 public class PipeOtherEvents implements Listener {
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    private void PipeBlockBreak(BlockBreakEvent event){
+    //@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    //private void PipeBlockBreak(BlockBreakEvent event){
 
         //Bukkit.getServer().getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
 
         //});
-    }
+    //}
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPhysics(BlockPhysicsEvent event) {

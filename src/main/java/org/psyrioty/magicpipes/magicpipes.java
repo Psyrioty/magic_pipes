@@ -29,6 +29,9 @@ import java.net.URL;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static org.psyrioty.magicpipes.Other.Recipes.createAdjustableWrench;
+import static org.psyrioty.magicpipes.Other.Recipes.createCustomRecipe;
+
 public final class magicpipes extends JavaPlugin {
     static magicpipes plugin;
     PluginManager pm;
@@ -71,10 +74,12 @@ public final class magicpipes extends JavaPlugin {
         pm.registerEvents(new ContainerEvents(), this);
 
         this.getCommand("pipedebug").setExecutor(new debug());
+        this.getCommand("pipemigrate").setExecutor(new debug());
 
         Bukkit.getScheduler().runTaskAsynchronously(this, this::setAllPipes);
         try {
             createCustomRecipe();
+            createAdjustableWrench();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -144,63 +149,6 @@ public final class magicpipes extends JavaPlugin {
     @Override
     public FileConfiguration getConfig() {
         return config;
-    }
-
-    private void createCustomRecipe() throws Exception {
-        // Создаём кастомный предмет
-
-        String value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDRhMmViMmIxMDUzOWNlYzIwMmUxODY3ZjI2MWE2ODBkODcyOWFlNGFiYmE5NTdjZGZhMjQ1MzgxNTJmZGM3MSJ9fX0=";
-
-        ItemStack head = createCustomHead(value, "pipe_funnel", "Собирательная труба");
-
-        // Уникальный ключ рецепта
-        NamespacedKey key = new NamespacedKey(this, "pipe_funnel");
-
-        // Рецепт (пример: в форме "X X X", где X - алмаз)
-        ShapedRecipe recipe = new ShapedRecipe(key, head);
-        recipe.shape(" G ", " D ", " G ");
-        recipe.setIngredient('D', Material.NETHERITE_BLOCK);
-        recipe.setIngredient('G', Material.GLASS);
-
-        // Регистрируем рецепт
-        Bukkit.addRecipe(recipe);
-
-        // Создаём кастомный предмет
-
-        value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTY3NTVhYzZjMDc4ZDAwODJmNjg3MTUzOWY4YzhlMDM3M2IwMDgyMTRjYWNkYjRjZGZmZmM4ODY2ZGYxZDJlNiJ9fX0=";
-
-        head = createCustomHead(value, "pipe", "Труба");
-
-        // Уникальный ключ рецепта
-        key = new NamespacedKey(this, "pipe");
-
-        // Рецепт (пример: в форме "X X X", где X - алмаз)
-        recipe = new ShapedRecipe(key, head);
-        recipe.shape(" G ", " D ", " G ");
-        recipe.setIngredient('D', Material.DIAMOND_BLOCK);
-        recipe.setIngredient('G', Material.GLASS);
-
-        // Регистрируем рецепт
-        Bukkit.addRecipe(recipe);
-
-
-        // Создаём кастомный предмет
-
-        value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTBlZjQzOWIxOTdjZmQ4ZThkMWJhZDNhODIwY2Q5NmViZjI0YTQ0MjY2YmUwOTJjOTkzMWE0NGZiMzE1OWQzOCJ9fX0=";
-
-        head = createCustomHead(value, "pipe_receiver", "Труба приёмник");
-
-        // Уникальный ключ рецепта
-        key = new NamespacedKey(this, "pipe_receiver");
-
-        // Рецепт (пример: в форме "X X X", где X - алмаз)
-        recipe = new ShapedRecipe(key, head);
-        recipe.shape(" G ", " D ", " G ");
-        recipe.setIngredient('D', Material.EMERALD_BLOCK);
-        recipe.setIngredient('G', Material.GLASS);
-
-        // Регистрируем рецепт
-        Bukkit.addRecipe(recipe);
     }
 
     public Set<Pipe> getActivePipe() {

@@ -19,6 +19,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.*;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -29,6 +31,8 @@ import org.psyrioty.magicpipes.Objects.Pipe;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static org.psyrioty.magicpipes.Other.Debug.debugPipe;
 
 public class PipeBlockEvents implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -60,6 +64,13 @@ public class PipeBlockEvents implements Listener {
                                 break;
                         }
 
+                        BlockState replacedBlockState = event.getBlockReplacedState();
+                        Material oldMaterial = replacedBlockState.getType();
+                        if(oldMaterial == Material.WATER){
+                            event.setCancelled(true);
+                            return;
+                        }
+
                         Pipe pipe = null;
                         try {
                             pipe = new Pipe(
@@ -68,7 +79,8 @@ public class PipeBlockEvents implements Listener {
                                     blockState.getZ(),
                                     blockState.getWorld(),
                                     type,
-                                    -1
+                                    -1,
+                                    (byte) 0
                             );
                         } catch (Exception e) {
                             throw new RuntimeException(e);
@@ -166,62 +178,152 @@ public class PipeBlockEvents implements Listener {
         //});
     }*/
 
+
+    //ПКМ - прибавить приоритет
+    //ЛКМ - убавить приоритет
+    //Shift ПКМ - Откручивать трубу
+    //Shift ЛКМ - дебаг
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void onHeadInteract(PlayerInteractEvent event){
-        Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
-            if(event.getAction() == Action.RIGHT_CLICK_BLOCK) {
-                Block block = event.getClickedBlock();
-                for (Pipe pipe : magicpipes.getPlugin().getActivePipe()) {
-                    if (
-                            block.getWorld() == pipe.getWorld()
-                                    && block.getX() == pipe.getX()
-                                    && block.getY() == pipe.getY()
-                                    && block.getZ() == pipe.getZ()
-                                    && (
-                                            pipe.getType() == 1
-                                            || pipe.getType() == 2
-                                    )
-                                    && !pipe.getIsRemove()
-                    ) {
-                        Player player = event.getPlayer();
-
-                        if (event.getClickedBlock() == null) return;
-
-                        org.bukkit.Location bukkitLoc = block.getLocation();
-
-                        com.sk89q.worldedit.util.Location weLocation = BukkitAdapter.adapt(bukkitLoc);
-                        com.sk89q.worldedit.world.World weWorld = BukkitAdapter.adapt(bukkitLoc.getWorld());
-
-                        RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
-                        RegionQuery query = container.createQuery();
-
-                        ApplicableRegionSet regions = query.getApplicableRegions(weLocation);
-
-                        LocalPlayer localPlayer = WorldGuardPlugin.inst().wrapPlayer(player);
-
-                        for (ProtectedRegion region : regions) {
-                            if (region.isOwner(localPlayer)) {
-                                Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
-                                    event.getPlayer().openInventory(pipe.getInventory());
-                                    event.setCancelled(true);
+        if (event.getHand() == EquipmentSlot.OFF_HAND) return;
+        Player player = event.getPlayer();
+        ItemStack item = player.getInventory().getItemInMainHand();
+        Block block = event.getClickedBlock();
+        if(block == null){
+            return;
+        }
+        if(item.getType() == Material.STICK){
+            for(NamespacedKey namespacedKey: item.getPersistentDataContainer().getKeys()){
+                if(namespacedKey.toString().equalsIgnoreCase("magicpipes:adjustable_wrench")){
+                    event.setCancelled(true);
+                    switch (event.getAction()){
+                        case RIGHT_CLICK_BLOCK:
+                            if(player.isSneaking()){
+                                Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                                   Pipe pipe = findClickedPipe(event);
+                                   if(pipe != null){
+                                       Location location = new Location(
+                                               pipe.getWorld(),
+                                               pipe.getX(),
+                                               pipe.getY(),
+                                               pipe.getZ()
+                                       );
+                                       pipe.remove();
+                                       Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
+                                           block.setType(Material.AIR);
+                                           block.getWorld().dropItemNaturally(block.getLocation(), pipe.getPipeItemStackBlock());
+                                           player.playSound(location, Sound.BLOCK_GRINDSTONE_USE, 1f, 2f);
+                                           player.swingMainHand();
+                                       });
+                                   }
                                 });
-                            } else if (region.isMember(localPlayer)) {
-                                Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
-                                    event.getPlayer().openInventory(pipe.getInventory());
-                                    event.setCancelled(true);
+                            }else{
+                                Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                                    Pipe pipe = findClickedPipe(event);
+                                    if(pipe != null){
+                                        if(pipe.getWeight() >= 100){
+                                            pipe.setWeight(0);
+                                        }else{
+                                            int weight = pipe.getWeight();
+                                            weight++;
+                                            pipe.setWeight(weight);
+                                        }
+                                        for(Pipe parent: pipe.getParentPipes()){
+                                            parent.childPipeSort();
+                                        }
+                                        player.sendMessage("Приоритет: " + pipe.getWeight());
+                                    }
                                 });
                             }
-                        }
-
-                        if (regions.size() == 0) {
-                            Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
-                                event.getPlayer().openInventory(pipe.getInventory());
-                                event.setCancelled(true);
-                            });
-                        }
+                            break;
+                        case LEFT_CLICK_BLOCK:
+                            if(player.isSneaking()){
+                                debugPipe(player, event.getClickedBlock());
+                            }else{
+                                Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                                    Pipe pipe = findClickedPipe(event);
+                                    if(pipe != null){
+                                        if(pipe.getWeight() <= 0){
+                                            pipe.setWeight(100);
+                                        }else{
+                                            int weight = pipe.getWeight();
+                                            weight--;
+                                            pipe.setWeight(weight);
+                                        }
+                                        for(Pipe parent: pipe.getParentPipes()){
+                                            parent.childPipeSort();
+                                        }
+                                        player.sendMessage("Приоритет: " + pipe.getWeight());
+                                    }
+                                });
+                            }
+                            break;
                     }
+                    return;
+                }else{
+                    Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                       Pipe pipe = findClickedPipe(event);
+                       if(pipe != null){
+                           Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
+                              player.openInventory(pipe.getInventory());
+                           });
+                       }
+                    });
                 }
             }
-        });
+        }else{
+            Bukkit.getScheduler().runTaskAsynchronously(magicpipes.getPlugin(), () -> {
+                Pipe pipe = findClickedPipe(event);
+                if(pipe != null){
+                    if(pipe.getType() == 1 || pipe.getType() == 2) {
+                        Bukkit.getScheduler().runTask(magicpipes.getPlugin(), () -> {
+                            player.openInventory(pipe.getInventory());
+                        });
+                    }
+                }
+            });
+        }
+    }
+
+    private Pipe findClickedPipe(PlayerInteractEvent event){
+        Block block = event.getClickedBlock();
+        for (Pipe pipe : magicpipes.getPlugin().getActivePipe()) {
+            if (
+                    block.getWorld() == pipe.getWorld()
+                            && block.getX() == pipe.getX()
+                            && block.getY() == pipe.getY()
+                            && block.getZ() == pipe.getZ()
+                            && !pipe.getIsRemove()
+            ) {
+                Player player = event.getPlayer();
+
+                if (event.getClickedBlock() == null) return null;
+
+                org.bukkit.Location bukkitLoc = block.getLocation();
+
+                com.sk89q.worldedit.util.Location weLocation = BukkitAdapter.adapt(bukkitLoc);
+                com.sk89q.worldedit.world.World weWorld = BukkitAdapter.adapt(bukkitLoc.getWorld());
+
+                RegionContainer container = WorldGuard.getInstance().getPlatform().getRegionContainer();
+                RegionQuery query = container.createQuery();
+
+                ApplicableRegionSet regions = query.getApplicableRegions(weLocation);
+
+                LocalPlayer localPlayer = WorldGuardPlugin.inst().wrapPlayer(player);
+
+                for (ProtectedRegion region : regions) {
+                    if (region.isOwner(localPlayer)) {
+                        return pipe;
+                    } else if (region.isMember(localPlayer)) {
+                        return pipe;
+                    }
+                }
+
+                if (regions.size() == 0) {
+                    return pipe;
+                }
+            }
+        }
+        return null;
     }
 }

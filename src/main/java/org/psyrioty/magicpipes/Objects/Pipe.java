@@ -22,6 +22,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.*;
+import java.util.Comparator;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -31,6 +32,8 @@ public class Pipe implements InventoryHolder{
     private final int z;
     private boolean isRemove = false;
     private int dbId;
+
+    private int weight;
 
     //0 - обычная
     //1 - собиратель
@@ -47,11 +50,11 @@ public class Pipe implements InventoryHolder{
 
     private final Set<PipeContainer> takePipeContainers = ConcurrentHashMap.newKeySet();
     private final Set<PipeContainer> pipeContainers = ConcurrentHashMap.newKeySet();
-    private final Set<Pipe> pipes = ConcurrentHashMap.newKeySet();
+    private Set<Pipe> pipes = ConcurrentHashMap.newKeySet();
     private Set<Pipe> parentPipes = ConcurrentHashMap.newKeySet();
     private boolean isActive = false;
 
-    public Pipe(int x, int y, int z, World world, byte type, int dbId) throws Exception {
+    public Pipe(int x, int y, int z, World world, byte type, int dbId, int weight) throws Exception {
         this.x = x;
         this.y = y;
         this.z = z;
@@ -59,46 +62,13 @@ public class Pipe implements InventoryHolder{
         this.type = type;
         this.dbId = dbId;
 
+        this.weight = weight;
+
         Chunk chunk = world.getChunkAt(new Location(world, x, y, z));
         this.chunkX = chunk.getX();
         this.chunkZ = chunk.getZ();
 
-        materialList.add(Material.CHEST);
-        materialList.add(Material.SHULKER_BOX);
-        materialList.add(Material.BLACK_SHULKER_BOX);
-        materialList.add(Material.BLUE_SHULKER_BOX);
-        materialList.add(Material.CYAN_SHULKER_BOX);
-        materialList.add(Material.BROWN_SHULKER_BOX);
-        materialList.add(Material.GRAY_SHULKER_BOX);
-        materialList.add(Material.GREEN_SHULKER_BOX);
-        materialList.add(Material.LIGHT_BLUE_SHULKER_BOX);
-        materialList.add(Material.LIGHT_GRAY_SHULKER_BOX);
-        materialList.add(Material.LIME_SHULKER_BOX);
-        materialList.add(Material.MAGENTA_SHULKER_BOX);
-        materialList.add(Material.ORANGE_SHULKER_BOX);
-        materialList.add(Material.WHITE_SHULKER_BOX);
-        materialList.add(Material.RED_SHULKER_BOX);
-        materialList.add(Material.YELLOW_SHULKER_BOX);
-        materialList.add(Material.PINK_SHULKER_BOX);
-        materialList.add(Material.PURPLE_SHULKER_BOX);
-        materialList.add(Material.HOPPER);
-        materialList.add(Material.DISPENSER);
-        materialList.add(Material.DROPPER);
-        materialList.add(Material.CRAFTER);
-        materialList.add(Material.BARREL);
-        materialList.add(Material.FURNACE);
-        materialList.add(Material.BLAST_FURNACE);
-        materialList.add(Material.BREWING_STAND);
-        materialList.add(Material.SMOKER);
-
-        materialList.add(Material.COPPER_CHEST);
-        materialList.add(Material.EXPOSED_COPPER_CHEST);
-        materialList.add(Material.WAXED_COPPER_CHEST);
-        materialList.add(Material.OXIDIZED_COPPER_CHEST);
-        materialList.add(Material.WAXED_OXIDIZED_COPPER_CHEST);
-        materialList.add(Material.WAXED_WEATHERED_COPPER_CHEST);
-        materialList.add(Material.WAXED_EXPOSED_COPPER_CHEST);
-        materialList.add(Material.WEATHERED_COPPER_CHEST);
+        whiteListMaterial();
 
         if(type == 1) {
             this.inventory = Bukkit.createInventory(this, 54, "WHITE LIST");
@@ -163,6 +133,10 @@ public class Pipe implements InventoryHolder{
         }
         isActive = magicpipes.getPlugin().isStartPipes();
 
+        parentAndChild();
+    }
+
+    private void parentAndChild(){
         if(magicpipes.getPlugin().isStartPipes()) {
             for (Pipe activePipe : magicpipes.getPlugin().getActivePipe()) {
                 if (checkPipe(this, activePipe)) {
@@ -170,7 +144,8 @@ public class Pipe implements InventoryHolder{
                         case 0:
                             if (activePipe.getType() == 1) {
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                                 if (!parentPipes.contains(activePipe)) {
                                     parentPipes.add(activePipe);
@@ -180,20 +155,23 @@ public class Pipe implements InventoryHolder{
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    //pipes.add(activePipe);
+                                    addChildPipe(activePipe);
                                 }
                             } else if (activePipe.getType() == 0) {
                                 if (!activePipe.getParentPipes().contains(this)) {
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                                 if (!parentPipes.contains(activePipe)) {
                                     parentPipes.add(activePipe);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    //pipes.add(activePipe);
+                                    addChildPipe(activePipe);
                                 }
                             }
                             break;
@@ -203,7 +181,8 @@ public class Pipe implements InventoryHolder{
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    addChildPipe(activePipe);
+                                    //pipes.add(activePipe);
                                 }
                             }
                             break;
@@ -213,7 +192,8 @@ public class Pipe implements InventoryHolder{
                                     parentPipes.add(activePipe);
                                 }
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                             }
                             break;
@@ -227,7 +207,8 @@ public class Pipe implements InventoryHolder{
                         case 0:
                             if (activePipe.getType() == 1) {
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                                 if (!parentPipes.contains(activePipe)) {
                                     parentPipes.add(activePipe);
@@ -237,20 +218,23 @@ public class Pipe implements InventoryHolder{
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    //pipes.add(activePipe);
+                                    addChildPipe(activePipe);
                                 }
                             } else if (activePipe.getType() == 0) {
                                 if (!activePipe.getParentPipes().contains(this)) {
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                                 if (!parentPipes.contains(activePipe)) {
                                     parentPipes.add(activePipe);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    //pipes.add(activePipe);
+                                    addChildPipe(activePipe);
                                 }
                             }
                             break;
@@ -260,7 +244,8 @@ public class Pipe implements InventoryHolder{
                                     activePipe.getParentPipes().add(this);
                                 }
                                 if (!pipes.contains(activePipe)) {
-                                    pipes.add(activePipe);
+                                    //pipes.add(activePipe);
+                                    addChildPipe(activePipe);
                                 }
                             }
                             break;
@@ -270,7 +255,8 @@ public class Pipe implements InventoryHolder{
                                     parentPipes.add(activePipe);
                                 }
                                 if (!activePipe.getPipes().contains(this)) {
-                                    activePipe.getPipes().add(this);
+                                    //activePipe.getPipes().add(this);
+                                    activePipe.addChildPipe(this);
                                 }
                             }
                             break;
@@ -300,12 +286,88 @@ public class Pipe implements InventoryHolder{
         }
     }
 
+    public void addChildPipe(Pipe pipe){
+        pipes.add(pipe);
+        childPipeSort();
+    }
+
+    public void childPipeSort(){
+        Set<Pipe> sortedSet = new TreeSet<>(
+                Comparator.comparingInt(Pipe::getWeight)
+                        .thenComparingInt(Pipe::getDbId)
+        );
+
+        sortedSet.addAll(pipes);
+        pipes = sortedSet;
+    }
+
+    private void whiteListMaterial(){
+        materialList.add(Material.CHEST);
+        materialList.add(Material.SHULKER_BOX);
+        materialList.add(Material.BLACK_SHULKER_BOX);
+        materialList.add(Material.BLUE_SHULKER_BOX);
+        materialList.add(Material.CYAN_SHULKER_BOX);
+        materialList.add(Material.BROWN_SHULKER_BOX);
+        materialList.add(Material.GRAY_SHULKER_BOX);
+        materialList.add(Material.GREEN_SHULKER_BOX);
+        materialList.add(Material.LIGHT_BLUE_SHULKER_BOX);
+        materialList.add(Material.LIGHT_GRAY_SHULKER_BOX);
+        materialList.add(Material.LIME_SHULKER_BOX);
+        materialList.add(Material.MAGENTA_SHULKER_BOX);
+        materialList.add(Material.ORANGE_SHULKER_BOX);
+        materialList.add(Material.WHITE_SHULKER_BOX);
+        materialList.add(Material.RED_SHULKER_BOX);
+        materialList.add(Material.YELLOW_SHULKER_BOX);
+        materialList.add(Material.PINK_SHULKER_BOX);
+        materialList.add(Material.PURPLE_SHULKER_BOX);
+        materialList.add(Material.HOPPER);
+        materialList.add(Material.DISPENSER);
+        materialList.add(Material.DROPPER);
+        materialList.add(Material.CRAFTER);
+        materialList.add(Material.BARREL);
+        materialList.add(Material.FURNACE);
+        materialList.add(Material.BLAST_FURNACE);
+        materialList.add(Material.BREWING_STAND);
+        materialList.add(Material.SMOKER);
+
+        materialList.add(Material.COPPER_CHEST);
+        materialList.add(Material.EXPOSED_COPPER_CHEST);
+        materialList.add(Material.WAXED_COPPER_CHEST);
+        materialList.add(Material.OXIDIZED_COPPER_CHEST);
+        materialList.add(Material.WAXED_OXIDIZED_COPPER_CHEST);
+        materialList.add(Material.WAXED_WEATHERED_COPPER_CHEST);
+        materialList.add(Material.WAXED_EXPOSED_COPPER_CHEST);
+        materialList.add(Material.WEATHERED_COPPER_CHEST);
+
+        materialList.add(Material.BAMBOO_SHELF);
+        materialList.add(Material.ACACIA_SHELF);
+        materialList.add(Material.BIRCH_SHELF);
+        materialList.add(Material.SPRUCE_SHELF);
+        materialList.add(Material.CHERRY_SHELF);
+        materialList.add(Material.CRIMSON_SHELF);
+        materialList.add(Material.JUNGLE_SHELF);
+        materialList.add(Material.OAK_SHELF);
+        materialList.add(Material.DARK_OAK_SHELF);
+        materialList.add(Material.PALE_OAK_SHELF);
+        materialList.add(Material.MANGROVE_SHELF);
+        materialList.add(Material.WARPED_SHELF);
+    }
+
     public void setDbId(int dbId) {
         this.dbId = dbId;
     }
 
     public int getDbId() {
         return dbId;
+    }
+
+    public int getWeight() {
+        return weight;
+    }
+
+    public void setWeight(int weight) {
+        this.weight = weight;
+        Requests.updatePipeWeight(dbId, weight);
     }
 
     private boolean checkPipeContainer(Pipe pipe, PipeContainer pipeContainer){
@@ -1220,22 +1282,17 @@ public class Pipe implements InventoryHolder{
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Pipe pipe = (Pipe) o;
-        return x == pipe.x &&
-                y == pipe.y &&
-                z == pipe.z &&
-                type == pipe.type &&
-                world.getUID().equals(pipe.world.getUID()); // Сравниваем UUID мира
+        if (!(o instanceof Pipe pipe)) return false;
+        return x == pipe.x
+                && y == pipe.y
+                && z == pipe.z
+                && type == pipe.type
+                && Objects.equals(world == null ? null : world.getUID(),
+                pipe.world == null ? null : pipe.world.getUID());
     }
 
     @Override
     public int hashCode() {
-        int result = Integer.hashCode(x);
-        result = 31 * result + Integer.hashCode(y);
-        result = 31 * result + Integer.hashCode(z);
-        result = 31 * result + world.getUID().hashCode();
-        result = 31 * result + Byte.hashCode(type);
-        return result;
+        return Objects.hash(x, y, z, type, world == null ? null : world.getUID());
     }
 }

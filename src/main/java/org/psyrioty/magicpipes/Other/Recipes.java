@@ -1,0 +1,92 @@
+package org.psyrioty.magicpipes.Other;
+
+import io.papermc.paper.datacomponent.item.CustomModelData;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
+import org.bukkit.persistence.PersistentDataType;
+import org.psyrioty.magicpipes.magicpipes;
+
+public class Recipes {
+    public static void createCustomRecipe() throws Exception {
+        // Создаём кастомный предмет
+
+        String value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDRhMmViMmIxMDUzOWNlYzIwMmUxODY3ZjI2MWE2ODBkODcyOWFlNGFiYmE5NTdjZGZhMjQ1MzgxNTJmZGM3MSJ9fX0=";
+
+        magicpipes plugin = magicpipes.getPlugin();
+        ItemStack head = plugin.createCustomHead(value, "pipe_funnel", "Собирательная труба");
+
+        // Уникальный ключ рецепта
+        NamespacedKey key = new NamespacedKey(plugin, "pipe_funnel");
+
+        // Рецепт (пример: в форме "X X X", где X - алмаз)
+        ShapedRecipe recipe = new ShapedRecipe(key, head);
+        recipe.shape(" G ", " D ", " G ");
+        recipe.setIngredient('D', Material.NETHERITE_BLOCK);
+        recipe.setIngredient('G', Material.GLASS);
+
+        // Регистрируем рецепт
+        Bukkit.addRecipe(recipe);
+
+        // Создаём кастомный предмет
+
+        value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTY3NTVhYzZjMDc4ZDAwODJmNjg3MTUzOWY4YzhlMDM3M2IwMDgyMTRjYWNkYjRjZGZmZmM4ODY2ZGYxZDJlNiJ9fX0=";
+
+        head = plugin.createCustomHead(value, "pipe", "Труба");
+
+        // Уникальный ключ рецепта
+        key = new NamespacedKey(plugin, "pipe");
+
+        // Рецепт (пример: в форме "X X X", где X - алмаз)
+        recipe = new ShapedRecipe(key, head);
+        recipe.shape(" G ", " D ", " G ");
+        recipe.setIngredient('D', Material.DIAMOND_BLOCK);
+        recipe.setIngredient('G', Material.GLASS);
+
+        // Регистрируем рецепт
+        Bukkit.addRecipe(recipe);
+
+
+        // Создаём кастомный предмет
+
+        value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTBlZjQzOWIxOTdjZmQ4ZThkMWJhZDNhODIwY2Q5NmViZjI0YTQ0MjY2YmUwOTJjOTkzMWE0NGZiMzE1OWQzOCJ9fX0=";
+
+        head = plugin.createCustomHead(value, "pipe_receiver", "Труба приёмник");
+
+        // Уникальный ключ рецепта
+        key = new NamespacedKey(plugin, "pipe_receiver");
+
+        // Рецепт (пример: в форме "X X X", где X - алмаз)
+        recipe = new ShapedRecipe(key, head);
+        recipe.shape(" G ", " D ", " G ");
+        recipe.setIngredient('D', Material.EMERALD_BLOCK);
+        recipe.setIngredient('G', Material.GLASS);
+
+        // Регистрируем рецепт
+        Bukkit.addRecipe(recipe);
+    }
+
+    public static void createAdjustableWrench(){
+        magicpipes plugin = magicpipes.getPlugin();
+        NamespacedKey key = new NamespacedKey(plugin, "adjustable_wrench");
+
+        ItemStack adjustableWrench = new ItemStack(Material.STICK);
+        ItemMeta meta = adjustableWrench.getItemMeta();
+        meta.setDisplayName("Разводной ключ");
+        meta.getPersistentDataContainer().set(key, PersistentDataType.BOOLEAN , true);
+        meta.setCustomModelData(987654321);
+        adjustableWrench.setItemMeta(meta);
+
+        ShapedRecipe recipe = new ShapedRecipe(key, adjustableWrench);
+        recipe.shape(" A " , " B ", " B ");
+        recipe.setIngredient('A', Material.NETHERITE_INGOT);
+        recipe.setIngredient('B', Material.COPPER_INGOT);
+
+        Bukkit.addRecipe(recipe);
+    }
+}
