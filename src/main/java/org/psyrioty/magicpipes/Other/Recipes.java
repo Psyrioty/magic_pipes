@@ -78,6 +78,7 @@ public class Recipes {
         ItemStack adjustableWrench = new ItemStack(Material.STICK);
         ItemMeta meta = adjustableWrench.getItemMeta();
         meta.setDisplayName("Разводной ключ");
+        meta.setMaxStackSize(1);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BOOLEAN , true);
         meta.setCustomModelData(987654321);
         adjustableWrench.setItemMeta(meta);
