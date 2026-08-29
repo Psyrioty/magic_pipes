@@ -1,12 +1,14 @@
 package org.psyrioty.magicpipes.Listeners;
 
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -29,7 +31,29 @@ import java.util.*;
 public class ContainerEvents implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void blockBreak(BlockBreakEvent event){
-        World world = event.getBlock().getWorld();
+        Block block = event.getBlock();
+        if(block.getType() != Material.PLAYER_HEAD){
+            return;
+        }
+        Pipe pipe = magicpipes.getPlugin().findPipeForXYZWorld(
+                block.getX(),
+                block.getY(),
+                block.getZ(),
+                block.getWorld()
+        );
+        if(pipe == null){
+            return;
+        }
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        player.sendMessage("");
+        player.sendMessage(MiniMessage.miniMessage().deserialize(
+                "<bold><#66CDAA>Чтобы сломать трубу, используйте разводной ключ</#66CDAA></bold>"
+        ));
+        player.sendMessage("");
+
+
+        /*World world = event.getBlock().getWorld();
         int x = event.getBlock().getX();
         int y = event.getBlock().getY();
         int z = event.getBlock().getZ();
@@ -51,7 +75,7 @@ public class ContainerEvents implements Listener {
                 magicpipes.getPlugin().getPipeContainers().remove(pipeContainer);
                 return;
             }
-        }
+        }*/
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
