@@ -20,32 +20,35 @@ public final class PipeController {
             Comparator.comparingInt(Pipe::getWeight).thenComparingInt(Pipe::getDbId);
     private final magicpipes plugin;
     private final ScheduledTask updateTask;
+    private final PipeAudit audit;
 
     public PipeController(magicpipes plugin) {
         this.plugin = plugin;
+        audit = new PipeAudit(plugin);
         updateTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, task -> tick(), 100L, 100L);
     }
 
     private void tick() {
-        List<Pipe> collectors = plugin.getPipes().values().stream()
-                .filter(pipe -> pipe.getType() == Pipe.COLLECTOR).toList();
-        if (collectors.isEmpty()) return;
+        List<Pipe> pipes = List.copyOf(plugin.getPipes().values());
+        if (pipes.isEmpty()) return;
 
         // A player task runs on the owning region. Never read positions of remote players.
         Set<Pipe> processed = ConcurrentHashMap.newKeySet();
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.getScheduler().run(plugin, task -> {
                 Location location = player.getLocation();
-                for (Pipe pipe : collectors) {
+                for (Pipe pipe : pipes) {
                     PipePosition pos = pipe.position();
                     if (pos.world() != location.getWorld()) continue;
                     double dx = pos.x() - location.getBlockX();
                     double dz = pos.z() - location.getBlockZ();
                     if (dx * dx + dz * dz >= 100 * 100 || !pos.available() || !processed.add(pipe)) continue;
                     try {
-                        if (plugin.getPipes().get(pos) == pipe && pos.hasHead()) transfer(pipe);
+                        if (plugin.getPipes().get(pos) != pipe) continue;
+                        if (pipe.getType() == Pipe.COLLECTOR && pos.hasHead()) transfer(pipe);
+                        pipe.updateModel();
                     } catch (RuntimeException e) {
-                        plugin.getLogger().log(Level.SEVERE, "Ошибка переноса через трубу " + pos, e);
+                        plugin.getLogger().log(Level.SEVERE, "Ошибка обработки трубы " + pos, e);
                     }
                 }
             }, null);
@@ -69,8 +72,9 @@ public final class PipeController {
                 continue;
             }
             var output = new ItemTransfer.Filter(pipe.getInventory());
+            var observer = audit.observer(collector.position(), pipe.position());
             for (PipeContainer target : PipeContainer.adjacent(pipe.position())) {
-                for (PipeContainer source : sources) ItemTransfer.move(source, input, target, output);
+                for (PipeContainer source : sources) ItemTransfer.move(source, input, target, output, observer);
             }
             if (sources.stream().allMatch(source -> source.inventory().isEmpty())) return;
         }

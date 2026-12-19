@@ -2,6 +2,7 @@ package org.psyrioty.magicpipes.Objects;
 
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.block.BlockFace;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
 
 public final class Pipe implements InventoryHolder {
     public static final byte NORMAL = 0;
@@ -23,6 +25,7 @@ public final class Pipe implements InventoryHolder {
     private final PipePosition position;
     private final byte type;
     private final Inventory filter;
+    private final PipeModel model = new PipeModel();
     private volatile int dbId;
     private int weight;
 
@@ -59,9 +62,27 @@ public final class Pipe implements InventoryHolder {
         Requests.updatePipeWeight(this, weight);
     }
 
+    public void updateModel() {
+        model.refresh(this);
+    }
+
+    public void updateNeighborModels() {
+        for (BlockFace face : PipePosition.FACES) {
+            Pipe neighbor = magicpipes.getPlugin().getPipes().get(position.relative(face));
+            if (neighbor != null) neighbor.updateModel();
+        }
+    }
+
     public boolean remove() {
         if (!magicpipes.getPlugin().getPipes().remove(position, this)) return false;
         Requests.removePipe(this);
+        // A failed display refresh must not prevent the wrench from returning the pipe.
+        try {
+            model.remove();
+            updateNeighborModels();
+        } catch (RuntimeException e) {
+            magicpipes.getPlugin().getLogger().log(Level.WARNING, "Ошибка обновления модели " + position, e);
+        }
         return true;
     }
 

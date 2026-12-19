@@ -12,6 +12,13 @@ import java.util.List;
 public final class ItemTransfer {
     private ItemTransfer() {}
 
+    /** Runs on the owning region, after both writes are verified. Both stacks are pre-write copies. */
+    @FunctionalInterface
+    public interface Observer {
+        void moved(Inventory source, int slot, ItemStack original,
+                   Inventory target, int dest, ItemStack previous, int accepted);
+    }
+
     public static final class Filter {
         private final ItemStack[] slots;
         private final List<ItemStack> allowed = new ArrayList<>();
@@ -41,6 +48,10 @@ public final class ItemTransfer {
     }
 
     public static void move(PipeContainer from, Filter input, PipeContainer to, Filter output) {
+        move(from, input, to, output, null);
+    }
+
+    public static void move(PipeContainer from, Filter input, PipeContainer to, Filter output, Observer observer) {
         Inventory source = from.inventory();
         Inventory target = to.inventory();
         if (from.key().equals(to.key()) || source.equals(target)) return;
@@ -59,7 +70,7 @@ public final class ItemTransfer {
                 int space = limit - amount(previous);
                 if (space <= 0 || !to.accepts(dest, item, !empty(output.slots[dest]))) continue;
 
-                writeSlots(from, slot, to, dest, item, previous, Math.min(space, item.getAmount()));
+                writeSlots(from, slot, to, dest, item, previous, Math.min(space, item.getAmount()), observer);
                 item = source.getItem(slot);
                 if (empty(item)) break;
             }
@@ -67,7 +78,7 @@ public final class ItemTransfer {
     }
 
     private static void writeSlots(PipeContainer from, int slot, PipeContainer to, int dest,
-                                   ItemStack item, ItemStack previous, int count) {
+                                   ItemStack item, ItemStack previous, int count, Observer observer) {
         Inventory source = from.inventory();
         Inventory target = to.inventory();
         // Bukkit can return live stacks. Keep independent copies for verification and rollback.
@@ -76,12 +87,13 @@ public final class ItemTransfer {
         int oldCount = amount(before);
         int sourceLimit = Math.min(source.getMaxStackSize(), original.getMaxStackSize());
         if (original.getAmount() - count > sourceLimit) return; // setItem would truncate the remainder
+        int accepted;
         boolean sourceWrite = false;
         try {
             target.setItem(dest, original.asQuantity(oldCount + count));
             ItemStack stored = target.getItem(dest);
             if (same(stored, before)) return; // insertion refused
-            int accepted = amount(stored) - oldCount;
+            accepted = amount(stored) - oldCount;
             if (accepted <= 0 || accepted > count || !original.isSimilar(stored)
                     || !same(source.getItem(slot), original)) {
                 throw new IllegalStateException("Unexpected inventory change during pipe insertion");
@@ -97,11 +109,17 @@ public final class ItemTransfer {
             }
             to.markChanged();
             from.markChanged();
+            ItemStack confirmed = target.getItem(dest);
+            if (amount(confirmed) != oldCount + accepted || !original.isSimilar(confirmed)) {
+                throw new IllegalStateException("Pipe destination changed during transfer");
+            }
         } catch (RuntimeException failure) {
             if (sourceWrite) restore(source, slot, original, failure);
             restore(target, dest, before, failure);
             throw failure;
         }
+        // An audit failure must never trigger inventory rollback.
+        if (observer != null) observer.moved(source, slot, original, target, dest, before, accepted);
     }
 
     private static void restore(Inventory inventory, int slot, ItemStack original, RuntimeException failure) {

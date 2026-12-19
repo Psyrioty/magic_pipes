@@ -12,6 +12,10 @@ import org.psyrioty.magicpipes.magicpipes;
 public class Recipes {
     private static final ItemStack[] pipeHeads = new ItemStack[3];
 
+    public static NamespacedKey model(byte type) {
+        return pipeHeads[type].getItemMeta().getItemModel();
+    }
+
     public static ItemStack head(byte type) {
         return pipeHeads[type].clone();
     }
@@ -87,6 +91,7 @@ public class Recipes {
         meta.setMaxStackSize(1);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BOOLEAN , true);
         meta.setCustomModelData(987654321);
+        meta.setItemModel(new NamespacedKey("minemagic", "pipes/adjustable_wrench"));
         adjustableWrench.setItemMeta(meta);
 
         ShapedRecipe recipe = new ShapedRecipe(key, adjustableWrench);

@@ -17,6 +17,7 @@ import org.psyrioty.magicpipes.Database.Requests;
 import org.psyrioty.magicpipes.Listeners.ContainerEvents;
 import org.psyrioty.magicpipes.Listeners.PipeBlockEvents;
 import org.psyrioty.magicpipes.Listeners.PipeOtherEvents;
+import org.psyrioty.magicpipes.Listeners.PipeItemEvents;
 import org.psyrioty.magicpipes.Objects.Pipe;
 import org.psyrioty.magicpipes.Objects.PipePosition;
 import org.psyrioty.magicpipes.Other.PipeController;
@@ -45,6 +46,7 @@ public final class magicpipes extends JavaPlugin {
         PluginManager pm = Bukkit.getPluginManager();
         pm.registerEvents(new PipeBlockEvents(), this);
         pm.registerEvents(new PipeOtherEvents(), this);
+        pm.registerEvents(new PipeItemEvents(), this);
         pm.registerEvents(new ContainerEvents(), this);
 
         getCommand("pipedebug").setExecutor(new debug());
@@ -93,6 +95,7 @@ public final class magicpipes extends JavaPlugin {
         );
 
         meta.setDisplayName(name);
+        meta.setItemModel(new NamespacedKey("minemagic", "pipes/" + id));
 
         head.setItemMeta(meta);
         return head;

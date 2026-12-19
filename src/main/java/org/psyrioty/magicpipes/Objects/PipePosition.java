@@ -34,6 +34,6 @@ public record PipePosition(World world, int x, int y, int z) {
 
     @Override
     public String toString() {
-        return world.getName() + " " + x + " " + y + " " + z;
+        return world + " " + x + " " + y + " " + z;
     }
 }
