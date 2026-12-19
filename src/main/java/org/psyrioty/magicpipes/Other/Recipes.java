@@ -1,18 +1,21 @@
 package org.psyrioty.magicpipes.Other;
 
-import io.papermc.paper.datacomponent.item.CustomModelData;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.psyrioty.magicpipes.magicpipes;
 
 public class Recipes {
+    private static final ItemStack[] pipeHeads = new ItemStack[3];
+
+    public static ItemStack head(byte type) {
+        return pipeHeads[type].clone();
+    }
+
     public static void createCustomRecipe() throws Exception {
         // Создаём кастомный предмет
 
@@ -20,6 +23,7 @@ public class Recipes {
 
         magicpipes plugin = magicpipes.getPlugin();
         ItemStack head = plugin.createCustomHead(value, "pipe_funnel", "Собирательная труба");
+        pipeHeads[1] = head;
 
         // Уникальный ключ рецепта
         NamespacedKey key = new NamespacedKey(plugin, "pipe_funnel");
@@ -38,6 +42,7 @@ public class Recipes {
         value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTY3NTVhYzZjMDc4ZDAwODJmNjg3MTUzOWY4YzhlMDM3M2IwMDgyMTRjYWNkYjRjZGZmZmM4ODY2ZGYxZDJlNiJ9fX0=";
 
         head = plugin.createCustomHead(value, "pipe", "Труба");
+        pipeHeads[0] = head;
 
         // Уникальный ключ рецепта
         key = new NamespacedKey(plugin, "pipe");
@@ -57,6 +62,7 @@ public class Recipes {
         value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTBlZjQzOWIxOTdjZmQ4ZThkMWJhZDNhODIwY2Q5NmViZjI0YTQ0MjY2YmUwOTJjOTkzMWE0NGZiMzE1OWQzOCJ9fX0=";
 
         head = plugin.createCustomHead(value, "pipe_receiver", "Труба приёмник");
+        pipeHeads[2] = head;
 
         // Уникальный ключ рецепта
         key = new NamespacedKey(plugin, "pipe_receiver");

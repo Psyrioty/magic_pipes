@@ -1,7 +1,8 @@
 name: magicpipes
 version: '1.0-SNAPSHOT'
 main: org.psyrioty.magicpipes.magicpipes
-api-version: '1.21'
+api-version: '26.3'
+folia-supported: true
 depend: [WorldGuard]
 
 commands:

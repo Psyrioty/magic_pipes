@@ -2,307 +2,175 @@ package org.psyrioty.magicpipes.Database;
 
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.psyrioty.magicpipes.magicpipes;
 import org.psyrioty.magicpipes.Objects.Pipe;
+import org.psyrioty.magicpipes.Objects.PipePosition;
+import org.psyrioty.magicpipes.magicpipes;
 
 import java.io.File;
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.logging.Level;
 
-public class Requests {
-
+public final class Requests {
     private static Connection connection;
+    private static ExecutorService writer;
 
-    private static String getJdbcUrl() {
-        String fileName = magicpipes.getPlugin().getConfig().getString("database.file_name", "database.db");
-        File dataFolder = new File(magicpipes.getPlugin().getDataFolder(), fileName);
-        if (!dataFolder.getParentFile().exists()) dataFolder.getParentFile().mkdirs();
-        return "jdbc:sqlite:" + dataFolder.getAbsolutePath();
-    }
-
-    public static synchronized void connect() {
+    public static void connect() {
+        magicpipes plugin = magicpipes.getPlugin();
+        String fileName = plugin.getConfig().getString("database.file_name", "database.db");
+        File file = new File(plugin.getDataFolder(), fileName);
+        file.getParentFile().mkdirs();
         try {
-            if (connection != null && !connection.isClosed()) return;
             Class.forName("org.sqlite.JDBC");
-            connection = DriverManager.getConnection(getJdbcUrl());
-            createTables();
-            Bukkit.getLogger().info("✅ SQLite Database connected!");
+            connection = DriverManager.getConnection("jdbc:sqlite:" + file.getAbsolutePath());
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute("CREATE TABLE IF NOT EXISTS magicpipe_pipe (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                        "x INTEGER, y INTEGER, z INTEGER, world TEXT, type INTEGER, weight INTEGER DEFAULT 0)");
+                stmt.execute("CREATE TABLE IF NOT EXISTS magicpipe_items (" +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                        "base64 TEXT, pipe_id INTEGER, slot INTEGER," +
+                        "FOREIGN KEY(pipe_id) REFERENCES magicpipe_pipe(id))");
+                try (ResultSet columns = connection.getMetaData().getColumns(null, null, "magicpipe_pipe", "weight")) {
+                    if (!columns.next()) stmt.execute("ALTER TABLE magicpipe_pipe ADD COLUMN weight INTEGER DEFAULT 0");
+                }
+                stmt.execute("CREATE INDEX IF NOT EXISTS magicpipe_items_pipe ON magicpipe_items(pipe_id)");
+            }
+            loadPipes(plugin);
+            // Serialize create, filter changes and removal even on rapid pipe replacement.
+            writer = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("magicpipes-sqlite").factory());
         } catch (SQLException | ClassNotFoundException e) {
-            Bukkit.getLogger().severe("❌ Failed to connect to SQLite: " + e.getMessage());
+            throw new IllegalStateException("Не удалось загрузить базу труб", e);
         }
     }
 
-    public static void updatePipeWeight(int dbId, int newWeight) {
-        // SQL запрос на обновление конкретной строки по ID
-        String sql = "UPDATE magicpipe_pipe SET weight = ? WHERE id = ?;";
-
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-
-            pstmt.setInt(1, newWeight); // Устанавливаем новый вес
-            pstmt.setInt(2, dbId);      // Указываем, для какой трубы (по ID из базы)
-
-            pstmt.executeUpdate();
-
-        } catch (SQLException e) {
-            Bukkit.getLogger().severe("Не удалось обновить weight в базе: " + e.getMessage());
-        }
-    }
-
-    private static void createTables() {
-        String pipesTable = "CREATE TABLE IF NOT EXISTS magicpipe_pipe (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                "x INTEGER, y INTEGER, z INTEGER, world TEXT, type INTEGER, weight INTEGER DEFAULT 0);";
-
-        String itemsTable = "CREATE TABLE IF NOT EXISTS magicpipe_items (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                "base64 TEXT, pipe_id INTEGER, slot INTEGER," +
-                "FOREIGN KEY(pipe_id) REFERENCES magicpipe_pipe(id));";
-
-        try (Statement stmt = connection.createStatement()) {
-            stmt.execute(pipesTable);
-            stmt.execute(itemsTable);
-
-            try {
-                stmt.execute("ALTER TABLE magicpipe_pipe ADD COLUMN weight INTEGER DEFAULT 0;");
-                Bukkit.getLogger().info("✅ Добавлена колонка 'weight' в таблицу magicpipe_pipe.");
-            } catch (SQLException e) {
+    // Runs during enable before listeners and ticking start. No chunk or block access.
+    private static void loadPipes(magicpipes plugin) throws SQLException {
+        try (Statement stmt = connection.createStatement();
+             ResultSet rows = stmt.executeQuery("SELECT * FROM magicpipe_pipe ORDER BY id");
+             PreparedStatement items = connection.prepareStatement("SELECT slot, base64 FROM magicpipe_items WHERE pipe_id=?")) {
+            while (rows.next()) {
+                int id = rows.getInt("id");
+                World world = Bukkit.getWorld(rows.getString("world"));
+                if (world == null) {
+                    plugin.getLogger().warning("Мир не найден для трубы ID " + id);
+                    continue;
+                }
+                PipePosition pos = new PipePosition(world, rows.getInt("x"), rows.getInt("y"), rows.getInt("z"));
+                Pipe pipe = new Pipe(pos, rows.getByte("type"), id, rows.getInt("weight"));
+                if (pipe.getInventory() != null) {
+                    items.setInt(1, id);
+                    try (ResultSet filter = items.executeQuery()) {
+                        while (filter.next()) pipe.loadFilter(filter.getInt("slot"), filter.getString("base64"));
+                    } catch (Exception e) {
+                        // An unreadable whitelist must not turn into an unrestricted collector.
+                        plugin.getLogger().log(Level.SEVERE, "Не удалось прочитать фильтр трубы " + pos, e);
+                        continue;
+                    }
+                }
+                plugin.getPipes().put(pos, pipe);
             }
-
-        } catch (SQLException e) {
-            Bukkit.getLogger().severe("❌ Error creating tables: " + e.getMessage());
         }
-    }
-
-    public static synchronized Connection getConnection() {
-        try {
-            if (connection == null || connection.isClosed()) {
-                connect();
-            }
-        } catch (SQLException e) {
-            Bukkit.getLogger().severe("❌ Connection check failed: " + e.getMessage());
-        }
-        return connection;
+        plugin.getLogger().info("Загружено труб: " + plugin.getPipes().size());
     }
 
     public static void disconnect() {
+        if (writer != null) writer.close();
         try {
-            if (connection != null && !connection.isClosed()) {
-                connection.close();
-            }
+            if (connection != null) connection.close();
         } catch (SQLException e) {
-            Bukkit.getLogger().severe("❌ Failed to disconnect: " + e.getMessage());
+            magicpipes.getPlugin().getLogger().log(Level.SEVERE, "Ошибка закрытия SQLite", e);
         }
     }
 
-    public static synchronized int createPipe(Pipe pipe) {
-        String sql = "INSERT INTO magicpipe_pipe (x, y, z, world, type, weight) VALUES (?, ?, ?, ?, ?, ?)";
-        int generatedId = -1;
-        Connection conn = getConnection();
-        try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setInt(1, pipe.getX());
-            stmt.setInt(2, pipe.getY());
-            stmt.setInt(3, pipe.getZ());
-            stmt.setString(4, pipe.getWorld().getName());
-            stmt.setInt(5, pipe.getType());
-            stmt.setInt(6, pipe.getWeight());
-            stmt.executeUpdate();
-
-            try (ResultSet rs = stmt.getGeneratedKeys()) {
-                if (rs.next()) {
-                    generatedId = rs.getInt(1);
-                    pipe.setDbId(generatedId);
-                }
-            }
-        } catch (SQLException e) {
-            Bukkit.getLogger().info("MagicPipe createPipe() error: " + e.getMessage());
-        }
-        return generatedId;
+    @FunctionalInterface
+    private interface Write {
+        void execute() throws SQLException;
     }
 
-    public static List<Pipe> getAllPipes() {
-        List<Pipe> pipes = new ArrayList<>();
-        String sql = "SELECT * FROM magicpipe_pipe";
-
-        Connection conn = getConnection();
-        try (PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                String worldName = rs.getString("world");
-                World world = Bukkit.getWorld(worldName);
-
-                if (world == null) {
-                    Bukkit.getLogger().warning("⚠️ Мир " + worldName + " не найден для трубы ID " + rs.getInt("id"));
-                    continue;
-                }
-
-                Pipe pipe = new Pipe(
-                        rs.getInt("x"),
-                        rs.getInt("y"),
-                        rs.getInt("z"),
-                        world,
-                        (byte) rs.getInt("type"),
-                        rs.getInt("id"),
-                        rs.getInt("weight")
-                );
-                magicpipes.getPlugin().getPipes().add(pipe);
-            }
-            Bukkit.getLogger().info("✅ Все трубы загружены из SQLite.");
-        } catch (SQLException e) {
-            Bukkit.getLogger().info("MagicPipe getAllPipes() error: " + e.getMessage());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        Bukkit.getScheduler().runTaskLater(magicpipes.getPlugin(), () -> {
-            magicpipes.getPlugin().setStartPipes(true);
-        }, 20L);
-
-        return pipes;
-    }
-
-    public static synchronized void removePipe(Pipe pipe) {
-        String sqlDeleteItems = "DELETE FROM magicpipe_items WHERE pipe_id = (SELECT id FROM magicpipe_pipe WHERE x=? AND y=? AND z=? AND world=?)";
-        String sqlDeletePipe = "DELETE FROM magicpipe_pipe WHERE x=? AND y=? AND z=? AND world=?";
-
-        Connection conn = getConnection();
-        try {
-            conn.setAutoCommit(false);
-
-            try (PreparedStatement st1 = conn.prepareStatement(sqlDeleteItems)) {
-                st1.setInt(1, pipe.getX());
-                st1.setInt(2, pipe.getY());
-                st1.setInt(3, pipe.getZ());
-                st1.setString(4, pipe.getWorld().getName());
-                st1.executeUpdate();
-            }
-
-            try (PreparedStatement st2 = conn.prepareStatement(sqlDeletePipe)) {
-                st2.setInt(1, pipe.getX());
-                st2.setInt(2, pipe.getY());
-                st2.setInt(3, pipe.getZ());
-                st2.setString(4, pipe.getWorld().getName());
-                st2.executeUpdate();
-            }
-
-            conn.commit();
-            conn.setAutoCommit(true);
-        } catch (SQLException e) {
+    private static void submit(Write write) {
+        writer.execute(() -> {
             try {
-                if (!conn.getAutoCommit()) {
-                    conn.rollback();
-                    conn.setAutoCommit(true);
-                }
-            } catch (SQLException ex) {
+                write.execute();
+            } catch (SQLException e) {
+                magicpipes.getPlugin().getLogger().log(Level.SEVERE, "Ошибка записи в SQLite", e);
             }
-            Bukkit.getLogger().severe("❌ MagicPipe removePipe() error: " + e.getMessage());
-        }
+        });
     }
 
-    public static synchronized void itemsAdd(Pipe pipe, List<String> base64List, List<Integer> slot) {
-        String sqlGetId = "SELECT id FROM magicpipe_pipe WHERE x=? AND y=? AND z=? AND world=?";
-        String sqlDelete = "DELETE FROM magicpipe_items WHERE pipe_id=?";
-        String sqlInsert = "INSERT INTO magicpipe_items (base64, pipe_id, slot) VALUES (?, ?, ?)";
-
-        Connection conn = getConnection();
-        try {
-            int id = -1;
-            try (PreparedStatement ps = conn.prepareStatement(sqlGetId)) {
-                ps.setInt(1, pipe.getX());
-                ps.setInt(2, pipe.getY());
-                ps.setInt(3, pipe.getZ());
-                ps.setString(4, pipe.getWorld().getName());
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) id = rs.getInt("id");
+    public static void createPipe(Pipe pipe) {
+        PipePosition pos = pipe.position();
+        String worldName = pos.world().getName();
+        int weight = pipe.getWeight();
+        submit(() -> {
+            String sql = "INSERT INTO magicpipe_pipe (x, y, z, world, type, weight) VALUES (?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement stmt = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                stmt.setInt(1, pos.x());
+                stmt.setInt(2, pos.y());
+                stmt.setInt(3, pos.z());
+                stmt.setString(4, worldName);
+                stmt.setInt(5, pipe.getType());
+                stmt.setInt(6, weight);
+                stmt.executeUpdate();
+                try (ResultSet rs = stmt.getGeneratedKeys()) {
+                    if (!rs.next()) throw new SQLException("SQLite не вернул ID трубы");
+                    pipe.setDbId(rs.getInt(1));
                 }
             }
-
-            if (id == -1) return;
-
-            conn.setAutoCommit(false);
-            try (PreparedStatement psDel = conn.prepareStatement(sqlDelete)) {
-                psDel.setInt(1, id);
-                psDel.executeUpdate();
-            }
-
-            try (PreparedStatement psIns = conn.prepareStatement(sqlInsert)) {
-                for (int i = 0; i < base64List.size(); i++) {
-                    psIns.setString(1, base64List.get(i));
-                    psIns.setInt(2, id);
-                    psIns.setInt(3, slot.get(i));
-                    psIns.addBatch();
-                }
-                psIns.executeBatch();
-            }
-            conn.commit();
-            conn.setAutoCommit(true);
-        } catch (SQLException e) {
-            try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
-            Bukkit.getLogger().info("MagicPipe itemsAdd() error: " + e.getMessage());
-        }
+        });
     }
 
-    public static List<String> getAllItems(Pipe pipe) {
-        List<String> base64List = new ArrayList<>();
-        String sqlGetId = "SELECT id FROM magicpipe_pipe WHERE x=? AND y=? AND z=? AND world=?";
-        String sqlItems = "SELECT slot, base64 FROM magicpipe_items WHERE pipe_id=?";
-
-        Connection conn = getConnection();
-        try {
-            int id = -1;
-            try (PreparedStatement psId = conn.prepareStatement(sqlGetId)) {
-                psId.setInt(1, pipe.getX());
-                psId.setInt(2, pipe.getY());
-                psId.setInt(3, pipe.getZ());
-                psId.setString(4, pipe.getWorld().getName());
-
-                try (ResultSet rs = psId.executeQuery()) {
-                    if (rs.next()) id = rs.getInt("id");
-                }
+    public static void updatePipeWeight(Pipe pipe, int weight) {
+        submit(() -> {
+            try (PreparedStatement stmt = connection.prepareStatement("UPDATE magicpipe_pipe SET weight=? WHERE id=?")) {
+                stmt.setInt(1, weight);
+                stmt.setInt(2, pipe.getDbId());
+                stmt.executeUpdate();
             }
+        });
+    }
 
-            if (id != -1) {
-                try (PreparedStatement psItems = conn.prepareStatement(sqlItems)) {
-                    psItems.setInt(1, id);
-                    try (ResultSet rsItems = psItems.executeQuery()) {
-                        while (rsItems.next()) {
-                            base64List.add(rsItems.getInt("slot") + " " + rsItems.getString("base64"));
-                        }
+    public static void removePipe(Pipe pipe) {
+        submit(() -> replaceItems(pipe.getDbId(), null));
+    }
+
+    public static void saveItems(Pipe pipe, Map<Integer, String> items) {
+        submit(() -> replaceItems(pipe.getDbId(), items));
+    }
+
+    private static void replaceItems(int id, Map<Integer, String> items) throws SQLException {
+        if (id < 0) throw new SQLException("Неизвестный ID трубы");
+        connection.setAutoCommit(false);
+        try {
+            try (PreparedStatement delete = connection.prepareStatement("DELETE FROM magicpipe_items WHERE pipe_id=?")) {
+                delete.setInt(1, id);
+                delete.executeUpdate();
+            }
+            if (items == null) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM magicpipe_pipe WHERE id=?")) {
+                    delete.setInt(1, id);
+                    delete.executeUpdate();
+                }
+            } else if (!items.isEmpty()) {
+                String sql = "INSERT INTO magicpipe_items (pipe_id, slot, base64) VALUES (?, ?, ?)";
+                try (PreparedStatement insert = connection.prepareStatement(sql)) {
+                    for (var entry : items.entrySet()) {
+                        insert.setInt(1, id);
+                        insert.setInt(2, entry.getKey());
+                        insert.setString(3, entry.getValue());
+                        insert.addBatch();
                     }
+                    insert.executeBatch();
                 }
             }
+            connection.commit();
         } catch (SQLException e) {
-            Bukkit.getLogger().info("MagicPipe getAllItems() error: " + e.getMessage());
-        }
-        return base64List;
-    }
-
-    public static void removeItem(Pipe pipe) {
-        String sqlGetId = "SELECT id FROM magicpipe_pipe WHERE x=? AND y=? AND z=? AND world=?";
-        String sqlDeleteItems = "DELETE FROM magicpipe_items WHERE pipe_id=?";
-
-        Connection conn = getConnection();
-        try {
-            int id = -1;
-            try (PreparedStatement psId = conn.prepareStatement(sqlGetId)) {
-                psId.setInt(1, pipe.getX());
-                psId.setInt(2, pipe.getY());
-                psId.setInt(3, pipe.getZ());
-                psId.setString(4, pipe.getWorld().getName());
-                try (ResultSet rs = psId.executeQuery()) {
-                    if (rs.next()) id = rs.getInt("id");
-                }
-            }
-
-            if (id != -1) {
-                try (PreparedStatement psDel = conn.prepareStatement(sqlDeleteItems)) {
-                    psDel.setInt(1, id);
-                    psDel.executeUpdate();
-                }
-            }
-        } catch (SQLException e) {
-            Bukkit.getLogger().info("MagicPipe removeItem() error: " + e.getMessage());
+            connection.rollback();
+            throw e;
+        } finally {
+            connection.setAutoCommit(true);
         }
     }
 }
